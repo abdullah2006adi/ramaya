@@ -223,7 +223,7 @@ const SFX={ac:null,noise:null,amb:null,buf:{},
  creak(){if(this.clip('draw',1))return;if(!this.ac)return;const t=this.ac.currentTime;for(let i=0;i<7;i++){const tt=t+i*.07+rnd(0,.02);this.nz(tt,.09,{f:rnd(500,900),q:9,g:.06});this.osc(tt,.08,{type:'sawtooth',f:rnd(70,110),g:.018})}this.nz(t,.55,{f:2400,q:2,g:.02,att:.2})},
  twang(){if(this.clip('shoot',1))return;if(!this.ac)return;const t=this.ac.currentTime;this.osc(t,.45,{type:'triangle',f:180,f2:95,g:.35,att:.002});this.osc(t,.3,{type:'sawtooth',f:92,f2:70,g:.12,att:.002});this.nz(t,.07,{f:3000,q:1,g:.35,att:.001});this.nz(t+.02,.3,{f:1800,f2:500,q:1.2,g:.14,att:.03})},
  impact(){if(this.clip('impact',1))return;if(!this.ac)return;const t=this.ac.currentTime;this.osc(t,.35,{f:120,f2:45,g:.6,att:.002});this.nz(t,.12,{type:'lowpass',f:1400,q:.7,g:.6,att:.001});this.nz(t,.06,{f:3200,q:1.5,g:.45,att:.001});for(let i=0;i<9;i++)this.nz(t+.04+i*rnd(.03,.07),.05,{f:rnd(1800,4200),q:4,g:rnd(.05,.16),att:.001});for(let i=0;i<8;i++)this.nz(t+.45+i*rnd(.06,.12),.04,{f:rnd(2500,5000),q:6,g:rnd(.02,.06),att:.001})},
- thud(){if(this.clip('impact',.6))return;if(!this.ac)return;const t=this.ac.currentTime;this.osc(t,.2,{f:90,f2:50,g:.35});this.nz(t,.12,{type:'lowpass',f:800,g:.35,att:.001})},
+ thud(g=1){if(this.clip('impact',.6*g))return;if(!this.ac)return;const t=this.ac.currentTime;this.osc(t,.2,{f:90,f2:50,g:.35});this.nz(t,.12,{type:'lowpass',f:800,g:.35,att:.001})},
  nock(){if(this.clip('reload',1))return;if(!this.ac)return;const t=this.ac.currentTime;this.nz(t,.03,{f:2600,q:5,g:.22,att:.001});this.nz(t+.06,.03,{f:1900,q:5,g:.14,att:.001});this.nz(t-.25,.3,{f:900,f2:1600,q:1,g:.05,att:.1})},
  good(){if(!this.ac)return;const t=this.ac.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>this.osc(t+i*.08,.5,{type:'triangle',f,g:.16}))},
  bad(){if(!this.ac)return;const t=this.ac.currentTime;this.osc(t,.28,{type:'square',f:196,f2:170,g:.07});this.osc(t+.22,.4,{type:'square',f:147,f2:120,g:.07})}
@@ -273,7 +273,8 @@ function drawRig(p,t){const sway=S.phase==='aim'?1:0;
  drawImgAnchor(IMG.bow,p.gx,p.gy,BOWA.ax,BOWA.ay,p.br,p.bs);
  const top=bowPt(p,BOWA.top[0],BOWA.top[1]),bot=bowPt(p,BOWA.bot[0],BOWA.bot[1]);
  // الذراع اليسرى
- drawImgAnchor(IMG.larm,p.fx,p.fy,LARM.ax,LARM.ay,p.ar,p.as);
+ /* القبضة تطبق على مقبض القوس نفسه */
+ const gp=bowPt(p,42,580);drawImgAnchor(IMG.larm,gp.x,gp.y,LARM.ax,LARM.ay,p.ar,p.as);
  // الوتر
  const rest={x:(top.x+bot.x)/2,y:(top.y+bot.y)/2};let sp={x:rest.x+(p.sx-rest.x)*p.pull,y:rest.y+(p.sy-rest.y)*p.pull};
  if(S.vib>0){const n=Math.sin(t*95)*S.vib*16,dx=bot.y-top.y,dy=-(bot.x-top.x),L=Math.hypot(dx,dy)||1;sp={x:sp.x+n*dx/L,y:sp.y+n*dy/L}}
@@ -310,7 +311,7 @@ function drawFx(){
 function curAim(t){const sw=1;return{x:S.aim.x+Math.sin(t*1.3)*4*sw+Math.sin(t*3.1)*1.5,y:S.aim.y+Math.sin(t*1.9+1)*3*sw}}
 function release(t){const a=curAim(t),d=a;const p=offsetPose(P.aim,a,1);
  let hit=null;for(let i=0;i<3;i++){const T=TG[i];if(Math.hypot(a.x-T.cx,a.y-T.cy)<=TR+2){hit=i;break}}
- let kind=hit!=null?'target':(a.x>BOARD.x&&a.x<BOARD.x+BOARD.w&&a.y>BOARD.y-8&&a.y<BOARD.y+BOARD.h+6)?'board':(a.y>=405&&a.y<=605&&a.x>40&&a.x<1630)?'wall':a.y>605?'ground':'sky';
+ let kind=hit!=null?'target':(a.x>BOARD.x&&a.x<BOARD.x+BOARD.w&&a.y>BOARD.y-8&&a.y<BOARD.y+BOARD.h+6)?'board':((a.y>=278&&a.y<=326&&a.x>118&&a.x<1556)||(a.y>=278&&a.y<=656&&((a.x>133&&a.x<194)||(a.x>1476&&a.x<1542))))?'board':(a.y>=405&&a.y<=605&&a.x>30&&a.x<1645)?'wall':a.y>605?'ground':'sky';
  S.shot={sx:p.tx,sy:p.ty,nx:p.sx,ny:p.sy,ex:a.x,ey:a.y,hit,kind,d};
  S.vib=1;SFX.twang();setPhase('flight',p,offsetPose(P.post,d,1));S.firstHint=false;hint(false)}
 
@@ -320,10 +321,13 @@ function onImpact(){const s=S.shot;const ex=s.ex,ey=s.ey;
   if(ok){S.score+=10;S.correct++;S.glowCol[s.hit]='#3ddc63';S.glow[s.hit]=1;S.banner={txt:'إجابة صحيحة! +10',col:'#2f9e44',t:0};setTimeout(()=>SFX.good(),180)}
   else{S.wrong++;S.glowCol[s.hit]='#ff4b4b';S.glow[s.hit]=1;S.banner={txt:'إجابة خاطئة',col:'#c92a2a',t:0};setTimeout(()=>SFX.bad(),180);setTimeout(()=>{const c=S.qShow.correctT;S.glowCol[c]='#3ddc63';S.glow[c]=1},650)}
   hud()}
- else{S.misses++;if(s.kind==='sky'){S.banner={txt:'طار السهم بعيدًا، صوّب على إحدى الدوائر',col:'#7a4a25',t:0}}else{S.stuck.push({t:null,wx:ex,wy:ey,dx:clamp((s.nx-ex)*.06,-40,40),dy:s.kind==='ground'?-30:-44,a:1,fall:s.kind==='wall'?0:-1,vy:0});spawnImpact(ex,ey,null);SFX.thud();S.banner={txt:'لم تُصب أي دائرة، حاول مرة أخرى',col:'#7a4a25',t:0}}}}
+ else{S.misses++;const dx=clamp((s.nx-ex)*.06,-40,40);
+  if(s.kind==='sky'){S.banner={txt:'سقط السهم خلف الجدار، صوّب على إحدى الدوائر',col:'#7a4a25',t:0};SFX.thud(.3)}
+  else if(s.kind==='ground'){const k=clamp((ey-520)/100,1,3.5),ddx=dx*k,ddy=-50*k;S.stuck.push({t:null,mode:'rest',cx:ex+ddx/2,cy:ey+ddy/2,ang:Math.atan2(ddy,ddx),len:Math.hypot(ddx,ddy),a:1});spawnImpact(ex,ey,null);SFX.thud(1);S.banner={txt:'لم تُصب أي دائرة، حاول مرة أخرى',col:'#7a4a25',t:0}}
+  else{S.stuck.push({t:null,mode:'fall',cx:ex+dx/2,cy:ey-22,ang:Math.atan2(-44,dx),len:Math.hypot(dx,44),vx:rnd(-60,60),vy:-rnd(90,170),gy:rnd(612,645),L1:rnd(112,138),b:0,a:1,hold:.07});spawnImpact(ex,ey,null);SFX.thud(1);S.banner={txt:'لم تُصب أي دائرة، حاول مرة أخرى',col:'#7a4a25',t:0}}}}
 
 function nextAfterReload(){if(S.answered){if(S.qi+1>=S.order.length){endGame();return true}S.pending=true}return false}
-function clearRound(){for(const s of S.stuck)s.fade=true;for(const c of S.chips)if(!c.fade){c.fade=true;c.fadeAt=c.life}for(const c of S.cracks)for(const k of c)k.fade=true;S.glow=S.glow.map(g=>Math.min(g,1))}
+function clearRound(){for(const s of S.stuck)if(s.t!==null)s.fade=true;for(const c of S.chips)if(!c.fade){c.fade=true;c.fadeAt=c.life}for(const c of S.cracks)for(const k of c)k.fade=true;S.glow=S.glow.map(g=>Math.min(g,1))}
 function endGame(){setPhase('over');$('eScore').textContent=S.score;$('eLine').textContent=`أصبت ${S.correct} من ${S.order.length} إجابة صحيحة`+(S.misses?`، وعدد الرميات الطائشة: ${S.misses}`:'');setTimeout(()=>{$('ovEnd').classList.add('on')},700)}
 
 /* ============ الحلقة الرئيسية ============ */
@@ -335,12 +339,16 @@ function step(dt,t){S.pt+=dt;const ph=S.phase;
  else if(ph==='ready'){const b=Math.sin(t*1.6)*3;S.pose={...P.ready,gy:P.ready.gy+b,fy:P.ready.fy+b,sy:P.ready.sy+b*.6,ty:P.ready.ty+b*.9,hx:0,hy:b*.4};S.aimB=0}
  else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=offsetPose(mix(P.ready,P.aim,e),S.aim,e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
  else if(ph==='aim'){S.aimB=1;S.pose=offsetPose(P.aim,curAim(t),1)}
- else if(ph==='flight'){const D=.27,k=clamp(S.pt/D,0,1);S.pose=mix(S.from,S.to,eOut(clamp(S.pt/.35,0,1)));S.pose.aA=0;if(k>=1){onImpact();setPhase('impact')}}
+ else if(ph==='flight'){const D=.27,k=clamp(S.pt/D,0,1);S.pose=mix(S.from,S.to,eOut(clamp(S.pt/.35,0,1)));S.pose.aA=0;if(k>=1){if(S.shot.kind==='sky')setPhase('overfly');else{onImpact();setPhase('impact')}}}
+ else if(ph==='overfly'){S.pose=mix(S.from,S.to,eOut(clamp((S.pt+.27)/.35,0,1)));S.pose.aA=0;if(S.pt>=.5){onImpact();setPhase('impact')}}
  else if(ph==='impact'){S.pose=mix(S.from,S.to,eOut(clamp((S.pt+.27)/.35,0,1)));S.pose.aA=0;if(S.pt>1.15){setPhase('lower',S.pose,P.lower)}}
  else if(ph==='lower'){const k=clamp(S.pt/.7,0,1);S.pose=mix(S.from,P.lower,ease(k));if(S.pt>.35&&S.answered&&!S.cleared){S.cleared=true;clearRound()}if(k>=1){S.cleared=false;if(!nextAfterReload())setPhase('reload')}}
  // تلاشي النص والسهام
  if(S.pending||(ph==='lower'&&S.answered&&S.pt>.3))S.qAlpha=Math.max(0,S.qAlpha-dt*3);else if(S.qShow&&ph!=='menu')S.qAlpha=Math.min(1,S.qAlpha+dt*2.5);
- for(const s of S.stuck){if(s.fade)s.a-=dt*2.5;if(s.t===null&&s.fall===0&&s.age===undefined)s.age=0;if(s.age!==undefined){s.age+=dt;if(s.age>.5){s.vy+=1400*dt;s.wy+=s.vy*dt;if(s.wy>660){s.wy=660;s.vy=0;s.fall=-1}}}}S.stuck=S.stuck.filter(s=>s.a>0);
+ for(const s of S.stuck){if(s.fade)s.a-=dt*2.5;
+  /* السهم المرتد من الجدار يسقط ويستقر على الأرض حتى نهاية الجولة */
+  if(s.mode==='fall'){if(s.hold>0){s.hold-=dt;continue}if(s.ga===undefined)s.ga=(Math.cos(s.ang)>=0?0:Math.PI)+rnd(-.16,.16);s.vy+=1500*dt;s.cx+=s.vx*dt;s.cy+=s.vy*dt;s.len+=(s.L1-s.len)*Math.min(1,dt*5);s.ang+=Math.atan2(Math.sin(s.ga-s.ang),Math.cos(s.ga-s.ang))*Math.min(1,dt*7);
+   if(s.cy>=s.gy&&s.vy>0){s.cy=s.gy;if(s.b<1){s.vy*=-.22;s.vx*=.35;s.b++;SFX.thud(.25)}else{s.mode='rest';s.ang=s.ga;s.len=s.L1;s.vx=0}}}}S.stuck=S.stuck.filter(s=>s.a>0);
  for(const c of S.cracks)for(const k of c)if(k.fade)k.a-=dt*2.5;S.cracks=S.cracks.map(c=>c.filter(k=>k.a>0));
  for(let i=0;i<3;i++){if(S.glow[i]>0&&(S.pending||(ph==='lower'&&S.answered&&S.pt>.3)))S.glow[i]=Math.max(0,S.glow[i]-dt*3)}
  if(S.banner)S.banner.t+=dt;
@@ -353,9 +361,11 @@ function render(t){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#4a8fd8';ctx
  drawBoardText();
  for(let i=0;i<3;i++)drawTarget(i,t);
  // سهام في الجدار/الأرض
- for(const s of S.stuck)if(s.t===null){ctx.save();ctx.globalAlpha=s.a;drawArrowBetween(s.wx,s.wy,s.wx+s.dx,s.wy+s.dy,1);ctx.restore()}
+ for(const s of S.stuck)if(s.t===null){const c=Math.cos(s.ang)*s.len/2,n=Math.sin(s.ang)*s.len/2;ctx.save();ctx.globalAlpha=s.a;if(s.mode!=='rest'||Math.abs(Math.sin(s.ang))<.5){const near=s.mode==='rest'?1:clamp(1-(s.gy-s.cy)/200,0,1);ctx.fillStyle=`rgba(40,25,10,${.22*near})`;ctx.beginPath();ctx.ellipse(s.cx,(s.gy||s.cy)+5,s.len*.5,4,0,0,Math.PI*2);ctx.fill()}drawArrowBetween(s.cx-c,s.cy-n,s.cx+c,s.cy+n,1);ctx.restore()}
  drawFx();
  // السهم الطائر
+ /* رمية فوق الجدار: يكمل السهم طيرانه وينزل خلف الجدار فيختفي وراءه */
+ if(S.phase==='overfly'&&S.shot){const sh=S.shot,p=clamp(S.pt/.5,0,1),WT=414;let ux=sh.ex-sh.sx,uy=sh.ey-sh.sy;const ul=Math.hypot(ux,uy);ux/=ul;uy/=ul;const drop=WT+45-sh.ey;const x=sh.ex+ux*110*p,y=sh.ey+uy*110*p+drop*p*p;let vx=ux*110,vy=uy*110+2*drop*p;const vl=Math.hypot(vx,vy);const f0x=clamp((sh.nx-sh.ex)*.06,-40,40)/60,f0y=-.8,f0=Math.hypot(f0x,f0y);let tx=f0x/f0*(1-p)-vx/vl*p,ty=f0y/f0*(1-p)-vy/vl*p;const tl=Math.hypot(tx,ty)||1;const len=60*(1-p)+26*p;ctx.save();ctx.beginPath();ctx.rect(0,0,W,WT);ctx.clip();drawArrowBetween(x,y,x+tx/tl*len,y+ty/tl*len,1);ctx.restore()}
  if(S.phase==='flight'&&S.shot){const sh=S.shot,k=clamp(S.pt/.27,0,1),e=k*(2-k)*.35+k*.65;const tx=sh.sx+(sh.ex-sh.sx)*e,ty=sh.sy+(sh.ey-sh.sy)*e-Math.sin(k*Math.PI)*22;const len=566*(1-e)+60*e;let vx=sh.nx-sh.sx,vy=sh.ny-sh.sy;const L=Math.hypot(vx,vy);vx/=L;vy/=L;const fx=clamp((sh.nx-sh.ex)*.06,-40,40)/60,fy=-.8;const bx=vx*(1-e)+fx*e,by=vy*(1-e)+fy*e,bl=Math.hypot(bx,by);
   ctx.save();ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=3*(1-e)+1;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+bx/bl*len*1.6,ty+by/bl*len*1.6);ctx.stroke();ctx.restore();
   drawArrowBetween(tx,ty,tx+bx/bl*len,ty+by/bl*len,1)}
