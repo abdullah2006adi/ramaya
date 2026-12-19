@@ -184,11 +184,11 @@ const TR=84, TIN=66;
 const BOARD={x:470,y:252,w:735,h:100,cx:837,cy:301};
 const ARW={tipX:2,tipY:114,nockX:1499,nockY:138};
 const BOWA={ax:40,ay:540,top:[182,2],bot:[157,937]};
-const LARM={ax:700,ay:125}, RH={ax:40,ay:120};
+const LARM={ax:755,ay:140},LFR={ax:65,ay:140}, RH={ax:40,ay:120};
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const IMG={};
-const FILES={arena:'assets/arena.jpg',bow:'assets/bow.png',arrow:'assets/arrow.png',larm:'assets/larm.png',rhand:'assets/rhand.png',t0:'assets/target0.png',t1:'assets/target1.png',t2:'assets/target2.png'};
+const FILES={arena:'assets/arena.jpg',bow:'assets/bow.png',arrow:'assets/arrow.png',larm:'assets/larm.png',lfront:'assets/lfront.png',rhand:'assets/rhand.png',t0:'assets/target0.png',t1:'assets/target1.png',t2:'assets/target2.png'};
 
 /* ============ الوضعيات (مأخوذة من لقطات الفيديو) ============ */
 const P={
@@ -269,12 +269,14 @@ function drawTarget(i,t){const T=TG[i],sh=S.shake[i];ctx.save();ctx.translate(T.
  ctx.restore()}
 
 function drawRig(p,t){const sway=S.phase==='aim'?1:0;
+ /* اليد: الكف والذراع خلف المقبض، والأصابع ملتفة أمامه */
+ const gp=bowPt(p,40,540);drawImgAnchor(IMG.larm,gp.x,gp.y,LARM.ax,LARM.ay,p.ar,p.as);
  // القوس
  drawImgAnchor(IMG.bow,p.gx,p.gy,BOWA.ax,BOWA.ay,p.br,p.bs);
+ drawImgAnchor(IMG.lfront,gp.x,gp.y,LFR.ax,LFR.ay,p.ar,p.as);
  const top=bowPt(p,BOWA.top[0],BOWA.top[1]),bot=bowPt(p,BOWA.bot[0],BOWA.bot[1]);
  // الذراع اليسرى
- /* القبضة تطبق على مقبض القوس نفسه */
- const gp=bowPt(p,42,580);drawImgAnchor(IMG.larm,gp.x,gp.y,LARM.ax,LARM.ay,p.ar,p.as);
+
  // الوتر
  const rest={x:(top.x+bot.x)/2,y:(top.y+bot.y)/2};let sp={x:rest.x+(p.sx-rest.x)*p.pull,y:rest.y+(p.sy-rest.y)*p.pull};
  if(S.vib>0){const n=Math.sin(t*95)*S.vib*16,dx=bot.y-top.y,dy=-(bot.x-top.x),L=Math.hypot(dx,dy)||1;sp={x:sp.x+n*dx/L,y:sp.y+n*dy/L}}
