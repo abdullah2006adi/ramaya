@@ -1,5 +1,5 @@
 // خدمة بسيطة تسمح بتثبيت اللعبة وتشغيلها دون إنترنت بعد أول زيارة
-const C='ramaya-v2';
+const C='ramaya-v1';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
