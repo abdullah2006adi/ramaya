@@ -268,7 +268,13 @@ function drawRig(p,t){const sway=S.phase==='aim'?1:0;
  // اليد اليمنى
  if(p.hA>0)drawImgAnchor(IMG.rhand,p.sx+p.hx,p.sy+p.hy,RH.ax,RH.ay,p.hr,p.hs,p.hA)}
 
-function offsetPose(p,d,b){if(!b)return p;const o={...p};for(const k of['gx','fx','sx','tx'])o[k]+=d.x*b;for(const k of['gy','fy','sy','ty'])o[k]+=d.y*b;o.br+=d.x*.00008*b;return o}
+/* يتحرك الرامي نحو الهدف ثم يدور كل شيء حول نقطة الوتر حتى يشير السهم إلى نقطة التصويب */
+const BASE_ANG=Math.atan2(P.aim.ty-P.aim.sy,P.aim.tx-P.aim.sx);
+function offsetPose(p,a,b){if(!b)return p;const d={x:(a.x-836)*(a.x>836?.25:.55),y:(a.y-480)*.45+Math.max(0,a.x-836)*.7};const o={...p};for(const k of['gx','fx','sx','tx'])o[k]+=d.x*b;for(const k of['gy','fy','sy','ty'])o[k]+=d.y*b;
+ let th=Math.atan2(a.y-o.sy,a.x-o.sx)-BASE_ANG;th=Math.atan2(Math.sin(th),Math.cos(th))*b;const c=Math.cos(th),sn=Math.sin(th);
+ for(const [kx,ky] of[['gx','gy'],['fx','fy'],['tx','ty']]){const x=o[kx]-o.sx,y=o[ky]-o.sy;o[kx]=o.sx+x*c-y*sn;o[ky]=o.sy+x*sn+y*c}
+ const L0=Math.hypot(o.tx-o.sx,o.ty-o.sy),D=Math.hypot(a.x-o.sx,a.y-o.sy),L=L0+(Math.min(L0,Math.max(120,D-90))-L0)*b;if(L0>1){o.tx=o.sx+(o.tx-o.sx)*L/L0;o.ty=o.sy+(o.ty-o.sy)*L/L0}
+ o.br+=th;o.ar+=th*.3;o.hr+=th*.4;return o}
 
 /* ============ المؤثرات ============ */
 function spawnImpact(x,y,ti){S.rings.push({x,y,t:0,d:0},{x,y,t:0,d:.09},{x,y,t:0,d:.2});const cols=['#efe0bf','#e3cfa2','#7a4a25','#8a5a30','#c99c62','#5a3416'];for(let i=0;i<34;i++){const a=rnd(0,Math.PI*2),sp=rnd(120,520);S.chips.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-rnd(80,260),r:rnd(0,6),vr:rnd(-14,14),w:rnd(3,10),h:rnd(2,5),c:cols[i%cols.length],gy:rnd(612,700),life:0,land:false,b:0})}for(let i=0;i<10;i++)S.dust.push({x:x+rnd(-20,20),y:y+rnd(-20,20),vx:rnd(-60,60),vy:rnd(-50,30),r:rnd(10,24),t:0,life:rnd(.7,1.3)});
@@ -287,8 +293,7 @@ function drawFx(){
 
 /* ============ منطق الرمي ============ */
 function curAim(t){const sw=1;return{x:S.aim.x+Math.sin(t*1.3)*4*sw+Math.sin(t*3.1)*1.5,y:S.aim.y+Math.sin(t*1.9+1)*3*sw}}
-function aimDelta(){return{x:(S.aim.x-836)*.55,y:(S.aim.y-480)*.45}}
-function release(t){const a=curAim(t),d=aimDelta();const p=offsetPose(P.aim,d,1);
+function release(t){const a=curAim(t),d=a;const p=offsetPose(P.aim,a,1);
  let hit=null;for(let i=0;i<3;i++){const T=TG[i];if(Math.hypot(a.x-T.cx,a.y-T.cy)<=TR+2){hit=i;break}}
  let kind=hit!=null?'target':(a.x>BOARD.x&&a.x<BOARD.x+BOARD.w&&a.y>BOARD.y-8&&a.y<BOARD.y+BOARD.h+6)?'board':(a.y>=405&&a.y<=605&&a.x>40&&a.x<1630)?'wall':a.y>605?'ground':'sky';
  S.shot={sx:p.tx,sy:p.ty,nx:p.sx,ny:p.sy,ex:a.x,ey:a.y,hit,kind,d};
@@ -313,8 +318,8 @@ function step(dt,t){S.pt+=dt;const ph=S.phase;
  if(ph==='reload'){const k=clamp(S.pt/.75,0,1);S.pose=mix(P.lower,P.reload,ease(k));if(S.pt>.55&&!S.nocked){S.nocked=true;SFX.nock()}if(S.pending&&S.pt>.05){S.pending=false;loadQ(S.qi+1)}if(k>=1){S.nocked=false;setPhase('settle')}}
  else if(ph==='settle'){const k=clamp(S.pt/.5,0,1);S.pose=mix(P.reload,P.ready,ease(k));if(k>=1){setPhase('ready');if(S.firstHint)hint(true)}}
  else if(ph==='ready'){const b=Math.sin(t*1.6)*3;S.pose={...P.ready,gy:P.ready.gy+b,fy:P.ready.fy+b,sy:P.ready.sy+b*.6,ty:P.ready.ty+b*.9,hx:0,hy:b*.4};S.aimB=0}
- else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=offsetPose(mix(P.ready,P.aim,e),aimDelta(),e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
- else if(ph==='aim'){S.aimB=1;const a=curAim(t),d={x:(a.x-836)*.55,y:(a.y-480)*.45};S.pose=offsetPose(P.aim,d,1)}
+ else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=offsetPose(mix(P.ready,P.aim,e),S.aim,e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
+ else if(ph==='aim'){S.aimB=1;S.pose=offsetPose(P.aim,curAim(t),1)}
  else if(ph==='flight'){const D=.27,k=clamp(S.pt/D,0,1);S.pose=mix(S.from,S.to,eOut(clamp(S.pt/.35,0,1)));S.pose.aA=0;if(k>=1){onImpact();setPhase('impact')}}
  else if(ph==='impact'){S.pose=mix(S.from,S.to,eOut(clamp((S.pt+.27)/.35,0,1)));S.pose.aA=0;if(S.pt>1.15){setPhase('lower',S.pose,P.lower)}}
  else if(ph==='lower'){const k=clamp(S.pt/.7,0,1);S.pose=mix(S.from,P.lower,ease(k));if(S.pt>.35&&S.answered&&!S.cleared){S.cleared=true;clearRound()}if(k>=1){S.cleared=false;if(!nextAfterReload())setPhase('reload')}}
