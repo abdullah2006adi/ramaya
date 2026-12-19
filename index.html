@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>رماية الأسئلة</title>
 <meta name="claude:search" content="لعبة رماية تعليمية بالقوس والسهم من منظور الشخص الأول. يظهر السؤال على لوح خشبي في أعلى الساحة، وتظهر ثلاث إجابات على ثلاث دوائر تصويب معلقة، فيشد اللاعب القوس ويصوّب ويرمي الدائرة التي فيها الإجابة الصحيحة. فيها محرر لتعديل الأسئلة ونقاط وتأثيرات تحطّم. Archery quiz game, educational bow and arrow shooting game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#6b3f1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رماية الأسئلة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Lalezar&display=swap" rel="stylesheet">
@@ -409,6 +417,10 @@ const hot=window.claude&&window.claude.hot;
 function resumeGame(d){if(!d||!Array.isArray(d.order)||!d.order.length||d.order.some(i=>!(i>=0&&i<QUESTIONS.length))||!(d.qi>=0&&d.qi<d.order.length))return;closeAll();S.order=d.order;S.score=d.score|0;S.correct=d.correct|0;S.wrong=d.wrong|0;S.misses=d.misses|0;loadQ(d.qi);$('hud').style.display='flex';S.pose=P.lower;setPhase('reload',P.lower,P.reload);S.firstHint=false}
 if(hot){try{hot.snapshot(()=>(S.phase==='menu'||S.phase==='over')?{}:{order:S.order,qi:S.answered?S.qi+1:S.qi,score:S.score,correct:S.correct,wrong:S.wrong,misses:S.misses});if(hot.ready)hot.ready(resumeGame);else resumeGame(hot.data)}catch(e){}}
 }
+</script>
+<script>
+/* تسجيل خدمة التثبيت على سطح المكتب والجوال (لا يعمل إلا على موقع مستقل مثل GitHub Pages) */
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self&&!/claude\./.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>
