@@ -182,21 +182,26 @@ const W=1672,H=941;
 const TG=[{cx:298,cy:480},{cx:836,cy:480},{cx:1372,cy:480}];
 const TR=84, TIN=66;
 const BOARD={x:470,y:252,w:735,h:100,cx:837,cy:301};
-const ARW={tipX:2,tipY:114,nockX:1499,nockY:138};
-const BOWA={ax:40,ay:540,top:[182,2],bot:[157,937]};
-const LARM={ax:700,ay:125}, RH={ax:40,ay:120};
+/* طبقات الرامي مصيَّرة من Unreal Engine: نقاط الارتكاز بالبكسل داخل كل صورة، وأطراف الوتر بإحداثيات القوس */
+const BOWF={ready:{a:[634.0,296.3],b:[52.4,3449.7],top:[0.005,41.075,22.259],bot:[0.003,-41.071,22.258]},draw:{a:[462.4,301.0],b:[141.3,2950.3],top:[0.004,39.573,23.764],bot:[0.003,-39.572,23.764]},aimL:{a:[474.1,308.9],b:[346.6,2688.9],top:[0.003,38.072,25.269],bot:[0.003,-38.074,25.269]},aimCL:{a:[400.5,301.3],b:[273.2,2601.2],top:[0.003,38.072,25.269],bot:[0.003,-38.074,25.269]},aimC:{a:[329.0,299.5],b:[201.9,2557.3],top:[0.003,38.072,25.269],bot:[0.003,-38.074,25.269]},aimCR:{a:[271.3,305.3],b:[141.4,2567.8],top:[0.003,38.072,25.269],bot:[0.003,-38.074,25.269]},aimR:{a:[224.8,318.0],b:[89.9,2628.0],top:[0.003,38.072,25.269],bot:[0.003,-38.074,25.269]},relL:{a:[389.8,213.8],b:[251.9,2773.7],top:[0.007,44.079,19.249],bot:[0.003,-44.067,19.247]},relCL:{a:[334.7,207.3],b:[198.6,2672.7],top:[0.007,44.079,19.249],bot:[0.003,-44.067,19.247]},relC:{a:[282.5,205.0],b:[147.5,2620.8],top:[0.007,44.079,19.249],bot:[0.003,-44.067,19.247]},relCR:{a:[241.9,209.7],b:[104.0,2630.9],top:[0.007,44.079,19.249],bot:[0.003,-44.067,19.247]},relR:{a:[211.8,219.7],b:[68.0,2697.0],top:[0.007,44.079,19.249],bot:[0.003,-44.067,19.247]}};
+const ARWF={ready:{a:[762.8,306.0],b:[16.6,21.9]},draw:{a:[786.8,294.8],b:[15.8,23.0]},aimL:{a:[1402.5,274.5],b:[2.1,25.7]},aimCL:{a:[1119.8,279.8],b:[8.0,24.0]},aimC:{a:[810.0,282.8],b:[14.5,23.4]},aimCR:{a:[525.5,307.8],b:[22.3,22.5]},aimR:{a:[271.5,351.0],b:[30.9,23.0]}};
+const SIDE={a:[1128.3,22.5],b:[2.8,22.5]};
+const SMALL={a:[298.5,30.0],b:[0.7,30.0]};
+const HAND={hb:[40,15],hf:[690,75],hr:[1055,110]};
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const IMG={};
-const FILES={arena:'assets/arena.jpg',bow:'assets/bow.png',arrow:'assets/arrow.png',larm:'assets/larm.png',rhand:'assets/rhand.png',t0:'assets/target0.png',t1:'assets/target1.png',t2:'assets/target2.png'};
+const FILES={arena:'assets/arena.jpg',arrow:'assets/rig/arrow_side.png',arrowS:'assets/rig/arrow_small.png',hb:'assets/rig/hand_left_back.png',hf:'assets/rig/hand_left_front.png',hr:'assets/rig/hand_right.png',t0:'assets/target0.png',t1:'assets/target1.png',t2:'assets/target2.png'};
 
-/* ============ الوضعيات (مأخوذة من لقطات الفيديو) ============ */
+for(const n in BOWF)FILES['b_'+n]=`assets/rig/bow_${n}.png`;
+for(const n in ARWF)FILES['a_'+n]=`assets/rig/arrow_${n}.png`;
+
+/* ============ الوضعيات: موضع يد الوتر (nx,ny) ونقطة التصويب (ax,ay) ومقدار الشد (u) وميل القوس (cant) ============ */
 const P={
- ready :{gx:1250,gy:662,br:.26,bs:1.55,fx:1195,fy:722,ar:-.06,as:.9,sx:1433,sy:787,tx:1042,ty:564,pull:1,hr:0,hs:1.3,hx:0,hy:0,aA:1,hA:1},
- aim   :{gx:1060,gy:565,br:.12,bs:1.65,fx:1022,fy:622,ar:-.32,as:.86,sx:1467,sy:713,tx:861,ty:476,pull:1,hr:-.05,hs:1.3,hx:0,hy:0,aA:1,hA:1},
- post  :{gx:1040,gy:580,br:.2,bs:1.65,fx:1002,fy:634,ar:-.28,as:.86,sx:1467,sy:713,tx:861,ty:476,pull:0,hr:.35,hs:1.15,hx:260,hy:-40,aA:0,hA:0},
- lower :{gx:1520,gy:1060,br:1.15,bs:1.6,fx:1490,fy:1090,ar:.28,as:1,sx:1500,sy:1100,tx:1300,ty:1000,pull:0,hr:.3,hs:1.1,hx:260,hy:200,aA:0,hA:0},
- reload:{gx:1290,gy:1000,br:1.1,bs:1.6,fx:1230,fy:1045,ar:.1,as:1,sx:1250,sy:1080,tx:973,ty:668,pull:0,hr:.2,hs:1.1,hx:0,hy:260,aA:1,hA:0}
+ ready :{nx:1440,ny:790,ax:836,ay:560,u:.5,cant:.2,pull:1,ox:0,oy:0,hx:0,hy:0,hr:0,aA:1,hA:1},
+ aim   :{nx:1480,ny:690,ax:836,ay:480,u:1,cant:.05,pull:1,ox:0,oy:0,hx:0,hy:0,hr:0,aA:1,hA:1},
+ lower :{nx:1440,ny:790,ax:836,ay:560,u:.5,cant:.42,pull:1,ox:120,oy:860,hx:0,hy:0,hr:0,aA:1,hA:1},
+ reload:{nx:1440,ny:790,ax:836,ay:560,u:.5,cant:.3,pull:1,ox:40,oy:300,hx:0,hy:0,hr:0,aA:1,hA:1}
 };
 const KEYS=Object.keys(P.ready);
 function mix(a,b,t){const o={};for(const k of KEYS)o[k]=a[k]+(b[k]-a[k])*t;return o}
@@ -246,8 +251,24 @@ function resize(){DPR=Math.min(window.devicePixelRatio||1,2);VW=innerWidth;VH=in
 addEventListener('resize',resize);
 
 function drawImgAnchor(img,x,y,ax,ay,rot,sc,alpha=1){if(!img||alpha<=0)return;ctx.save();ctx.globalAlpha*=alpha;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sc,sc);ctx.drawImage(img,-ax,-ay);ctx.restore()}
-function bowPt(p,px,py){const dx=(px-BOWA.ax)*p.bs,dy=(py-BOWA.ay)*p.bs,c=Math.cos(p.br),s=Math.sin(p.br);return{x:p.gx+dx*c-dy*s,y:p.gy+dx*s+dy*c}}
-function drawArrowBetween(tx,ty,nx,ny,alpha=1){const img=IMG.arrow;if(!img||alpha<=0)return;const dx=nx-tx,dy=ny-ty,len=Math.hypot(dx,dy);if(len<2)return;const L=ARW.nockX-ARW.tipX,ang=Math.atan2(dy,dx)-Math.atan2(ARW.nockY-ARW.tipY,L);ctx.save();ctx.globalAlpha*=alpha;ctx.translate(tx,ty);ctx.rotate(ang);const sc=len/Math.hypot(L,ARW.nockY-ARW.tipY);ctx.scale(sc,sc*1.35);ctx.drawImage(img,-ARW.tipX,-ARW.tipY);ctx.restore()}
+/* ===== إسقاط منظوري مطابق لكاميرا المشهد في Unreal ===== */
+const CAM={f:1448,cx:836,cy:470},RIG={zN:40,D:230,offU:7.6,offR:1.5,d0:19.6,d1:58.04,arrow:85.5};
+const v3={n(a){const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l]},x(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}};
+const unproj=(x,y,z)=>[(x-CAM.cx)/CAM.f*z,(CAM.cy-y)/CAM.f*z,z];
+const proj=p=>({x:CAM.cx+p[0]/p[2]*CAM.f,y:CAM.cy-p[1]/p[2]*CAM.f});
+function solve(p){const N=unproj(p.nx,p.ny,RIG.zN),T=unproj(p.ax,p.ay,RIG.D),F=v3.n([T[0]-N[0],T[1]-N[1],T[2]-N[2]]);const R0=v3.n(v3.x([0,1,0],F)),U0=v3.x(F,R0),c=Math.cos(p.cant),s=Math.sin(p.cant);
+ const R=R0.map((v,i)=>v*c-U0[i]*s),U=U0.map((v,i)=>v*c+R0[i]*s),d=RIG.d0+(RIG.d1-RIG.d0)*p.u,H=N.map((v,i)=>v+F[i]*d-U[i]*RIG.offU+R[i]*RIG.offR);
+ return{N,F,H,grip:proj(H),nock:{x:p.nx,y:p.ny},tip:proj(N.map((v,i)=>v+F[i]*RIG.arrow)),at:q=>proj(H.map((v,i)=>v+R[i]*q[0]+U[i]*q[1]-F[i]*q[2]))}}
+/* وضعية التصويب نحو نقطة معينة على الشاشة */
+function aimPose(a){const k=Math.pow(Math.max(0,(a.x-836)/536),1.5);return{...P.aim,nx:1480+90*k,ny:690+(a.y-480)*(a.y>480?.25:-.3)+60*k,ax:a.x,ay:a.y}}
+const postPose=a=>({...aimPose(a),pull:0,aA:0,hx:260,hy:-30,hr:.2,hA:0});
+/* يرسم الصورة بحيث تقع نقطتاها a و b على النقطتين A و B من الشاشة */
+function drawMap(img,a,b,A,B,alpha,lat=1){if(!img||alpha<=.004)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1]),l=Math.hypot(B.x-A.x,B.y-A.y);if(l<2)return;const sc=l/L;ctx.save();ctx.globalAlpha*=alpha;ctx.translate(A.x,A.y);ctx.rotate(Math.atan2(B.y-A.y,B.x-A.x));ctx.scale(sc,sc*lat);ctx.rotate(-Math.atan2(b[1]-a[1],b[0]-a[0]));ctx.drawImage(img,-a[0],-a[1]);ctx.restore()}
+function drawArrowBetween(tx,ty,nx,ny,alpha=1){const l=Math.hypot(nx-tx,ny-ty);if(l<260){drawMap(IMG.arrowS,SMALL.b,SMALL.a,{x:tx,y:ty},{x:nx,y:ny},alpha,1+.45*(1-l/260));return}drawMap(IMG.arrow,SIDE.b,SIDE.a,{x:tx,y:ty},{x:nx,y:ny},alpha,2)}
+/* اختيار أقرب إطارين مصيَّرين والمزج بينهما */
+const AIMF=[['L',298],['CL',567],['C',836],['CR',1104],['R',1372]];
+function aimPair(x){let i=0;while(i<AIMF.length-2&&x>AIMF[i+1][1])i++;return[AIMF[i][0],AIMF[i+1][0],clamp((x-AIMF[i][1])/(AIMF[i+1][1]-AIMF[i][1]),0,1)]}
+function rigFrames(p){const[a,b,w]=aimPair(p.ax);if(p.u<.75)return['ready','draw',clamp((p.u-.5)/.25,0,1)];if(p.u<1)return['draw','aim'+(w<.5?a:b),(p.u-.75)/.25];const k=p.pull<.5?'rel':'aim';return[k+a,k+b,w]}
 
 function wrapText(text,maxW,font){ctx.font=font;const words=text.split(/\s+/);const lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);return lines}
 const FIT=new Map();
@@ -268,29 +289,26 @@ function drawTarget(i,t){const T=TG[i],sh=S.shake[i];ctx.save();ctx.translate(T.
  for(const s of S.stuck)if(s.t===i){ctx.save();ctx.globalAlpha=s.a;ctx.fillStyle='rgba(40,20,8,.75)';ctx.beginPath();ctx.ellipse(s.x,s.y,5,4,0,0,Math.PI*2);ctx.fill();drawArrowBetween(s.x,s.y,s.x+s.dx,s.y+s.dy,1);ctx.restore()}
  ctx.restore()}
 
-function drawRig(p,t){const sway=S.phase==='aim'?1:0;
- // القوس
- drawImgAnchor(IMG.bow,p.gx,p.gy,BOWA.ax,BOWA.ay,p.br,p.bs);
- const top=bowPt(p,BOWA.top[0],BOWA.top[1]),bot=bowPt(p,BOWA.bot[0],BOWA.bot[1]);
- // الذراع اليسرى
- /* القبضة تطبق على مقبض القوس نفسه */
- const gp=bowPt(p,42,580);drawImgAnchor(IMG.larm,gp.x,gp.y,LARM.ax,LARM.ay,p.ar,p.as);
- // الوتر
- const rest={x:(top.x+bot.x)/2,y:(top.y+bot.y)/2};let sp={x:rest.x+(p.sx-rest.x)*p.pull,y:rest.y+(p.sy-rest.y)*p.pull};
+const HANDS={ax:755,ay:140,s:1.15,rot:.05,nx:1092,ny:206,rs:1.265};
+function drawRig(p,t){const r=solve(p),[fa,fb,w]=rigFrames(p),wa=clamp(2*(1-w),0,1),wb=clamp(2*w,0,1),G=r.grip;ctx.save();ctx.translate(p.ox,p.oy);
+ /* الساعد يبقى مرتكزًا أسفل الشاشة عند رفع القوس أو خفضه */
+ const rot=HANDS.rot+clamp((G.y-653)*.0018,-.45,.05),hs=Math.max(HANDS.s,(962-G.y)/(304*Math.cos(rot)-225*Math.sin(rot)));
+ const left=k=>drawImgAnchor(IMG[k],G.x,G.y,HANDS.ax-HAND[k][0],HANDS.ay-HAND[k][1],rot,hs);
+ // ١: الكف والأصابع خلف المقبض
+ left('hb');
+ // ٢: القوس
+ for(const[n,al]of[[fa,wa],[fb,wb]]){const f=BOWF[n];drawMap(IMG['b_'+n],f.a,f.b,r.at(f.top),r.at(f.bot),al)}
+ // ٣: الإبهام وحافة الراحة أمام المقبض
+ left('hf');
+ // ٤: السهم
+ if(p.aA>0&&ARWF[fa])for(const[n,al]of[[fa,wa],[fb,wb]]){const f=ARWF[n];drawMap(IMG['a_'+n],f.a,f.b,r.nock,r.tip,al*p.aA)}
+ // ٥: الوتر
+ const ba=BOWF[fa],bb=BOWF[fb],lp=(a,b)=>a.map((v,i)=>v+(b[i]-v)*w),top=r.at(lp(ba.top,bb.top)),bot=r.at(lp(ba.bot,bb.bot)),rest={x:(top.x+bot.x)/2,y:(top.y+bot.y)/2};let sp={x:rest.x+(r.nock.x-rest.x)*p.pull,y:rest.y+(r.nock.y-rest.y)*p.pull};
  if(S.vib>0){const n=Math.sin(t*95)*S.vib*16,dx=bot.y-top.y,dy=-(bot.x-top.x),L=Math.hypot(dx,dy)||1;sp={x:sp.x+n*dx/L,y:sp.y+n*dy/L}}
- // السهم على القوس
- if(p.aA>0)drawArrowBetween(p.tx,p.ty,p.sx,p.sy,p.aA);
- ctx.save();ctx.strokeStyle='#d7b77d';ctx.lineWidth=3.2;ctx.lineCap='round';ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=3;ctx.beginPath();ctx.moveTo(top.x,top.y);ctx.lineTo(sp.x,sp.y);ctx.lineTo(bot.x,bot.y);ctx.stroke();ctx.restore();
- // اليد اليمنى
- if(p.hA>0)drawImgAnchor(IMG.rhand,p.sx+p.hx,p.sy+p.hy,RH.ax,RH.ay,p.hr,p.hs,p.hA)}
-
-/* يتحرك الرامي نحو الهدف ثم يدور كل شيء حول نقطة الوتر حتى يشير السهم إلى نقطة التصويب */
-const BASE_ANG=Math.atan2(P.aim.ty-P.aim.sy,P.aim.tx-P.aim.sx);
-function offsetPose(p,a,b){if(!b)return p;const d={x:(a.x-836)*(a.x>836?.25:.55),y:(a.y-480)*.45+Math.max(0,a.x-836)*.7};const o={...p};for(const k of['gx','fx','sx','tx'])o[k]+=d.x*b;for(const k of['gy','fy','sy','ty'])o[k]+=d.y*b;
- let th=Math.atan2(a.y-o.sy,a.x-o.sx)-BASE_ANG;th=Math.atan2(Math.sin(th),Math.cos(th))*b;const c=Math.cos(th),sn=Math.sin(th);
- for(const [kx,ky] of[['gx','gy'],['fx','fy'],['tx','ty']]){const x=o[kx]-o.sx,y=o[ky]-o.sy;o[kx]=o.sx+x*c-y*sn;o[ky]=o.sy+x*sn+y*c}
- const L0=Math.hypot(o.tx-o.sx,o.ty-o.sy),D=Math.hypot(a.x-o.sx,a.y-o.sy),L=L0+(Math.min(L0,Math.max(120,D-90))-L0)*b;if(L0>1){o.tx=o.sx+(o.tx-o.sx)*L/L0;o.ty=o.sy+(o.ty-o.sy)*L/L0}
- o.br+=th;o.ar+=th*.3;o.hr+=th*.4;return o}
+ ctx.lineCap='round';ctx.lineJoin='round';for(const[c,l]of[['rgba(70,45,20,.75)',5],['#e2cb9a',2.8]]){ctx.strokeStyle=c;ctx.lineWidth=l;ctx.beginPath();ctx.moveTo(top.x,top.y);ctx.lineTo(sp.x,sp.y);ctx.lineTo(bot.x,bot.y);ctx.stroke()}
+ // ٦: اليد اليمنى تقبض على السهم والوتر
+ if(p.hA>0)drawImgAnchor(IMG.hr,p.nx+p.hx,p.ny+p.hy,HANDS.nx-HAND.hr[0],HANDS.ny-HAND.hr[1],p.hr,HANDS.rs,p.hA);
+ ctx.restore()}
 
 /* ============ المؤثرات ============ */
 function spawnImpact(x,y,ti){S.rings.push({x,y,t:0,d:0},{x,y,t:0,d:.09},{x,y,t:0,d:.2});const cols=['#efe0bf','#e3cfa2','#7a4a25','#8a5a30','#c99c62','#5a3416'];for(let i=0;i<34;i++){const a=rnd(0,Math.PI*2),sp=rnd(120,520);S.chips.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-rnd(80,260),r:rnd(0,6),vr:rnd(-14,14),w:rnd(3,10),h:rnd(2,5),c:cols[i%cols.length],gy:rnd(612,700),life:0,land:false,b:0})}for(let i=0;i<10;i++)S.dust.push({x:x+rnd(-20,20),y:y+rnd(-20,20),vx:rnd(-60,60),vy:rnd(-50,30),r:rnd(10,24),t:0,life:rnd(.7,1.3)});
@@ -309,11 +327,11 @@ function drawFx(){
 
 /* ============ منطق الرمي ============ */
 function curAim(t){const sw=1;return{x:S.aim.x+Math.sin(t*1.3)*4*sw+Math.sin(t*3.1)*1.5,y:S.aim.y+Math.sin(t*1.9+1)*3*sw}}
-function release(t){const a=curAim(t),d=a;const p=offsetPose(P.aim,a,1);
+function release(t){const a=curAim(t),d=a;const p=aimPose(a),g=solve(p);
  let hit=null;for(let i=0;i<3;i++){const T=TG[i];if(Math.hypot(a.x-T.cx,a.y-T.cy)<=TR+2){hit=i;break}}
  let kind=hit!=null?'target':(a.x>BOARD.x&&a.x<BOARD.x+BOARD.w&&a.y>BOARD.y-8&&a.y<BOARD.y+BOARD.h+6)?'board':((a.y>=278&&a.y<=326&&a.x>118&&a.x<1556)||(a.y>=278&&a.y<=656&&((a.x>133&&a.x<194)||(a.x>1476&&a.x<1542))))?'board':(a.y>=405&&a.y<=605&&a.x>30&&a.x<1645)?'wall':a.y>605?'ground':'sky';
- S.shot={sx:p.tx,sy:p.ty,nx:p.sx,ny:p.sy,ex:a.x,ey:a.y,hit,kind,d};
- S.vib=1;SFX.twang();setPhase('flight',p,offsetPose(P.post,d,1));S.firstHint=false;hint(false)}
+ S.shot={sx:g.tip.x,sy:g.tip.y,nx:p.nx,ny:p.ny,len:Math.hypot(g.tip.x-p.nx,g.tip.y-p.ny),ex:a.x,ey:a.y,hit,kind,d};
+ S.vib=1;SFX.twang();setPhase('flight',p,postPose(d));S.firstHint=false;hint(false)}
 
 function onImpact(){const s=S.shot;const ex=s.ex,ey=s.ey;
  if(s.kind==='target'){const T=TG[s.hit];const lx=ex-T.cx,ly=ey-T.cy;const dirx=clamp((s.nx-ex)*.08,-55,55),diry=-62;S.stuck.push({t:s.hit,x:lx,y:ly,dx:dirx,dy:diry,a:1});spawnImpact(ex,ey,s.hit);SFX.impact();
@@ -336,9 +354,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T0+=dt;if(!S
 function step(dt,t){S.pt+=dt;const ph=S.phase;
  if(ph==='reload'){const k=clamp(S.pt/.75,0,1);S.pose=mix(P.lower,P.reload,ease(k));if(!S.nocked&&(S.pt>.55||SFX.buf.reload)){S.nocked=true;SFX.nock()}if(S.pending&&S.pt>.05){S.pending=false;loadQ(S.qi+1)}if(k>=1){S.nocked=false;setPhase('settle')}}
  else if(ph==='settle'){const k=clamp(S.pt/.5,0,1);S.pose=mix(P.reload,P.ready,ease(k));if(k>=1){setPhase('ready');if(S.firstHint)hint(true)}}
- else if(ph==='ready'){const b=Math.sin(t*1.6)*3;S.pose={...P.ready,gy:P.ready.gy+b,fy:P.ready.fy+b,sy:P.ready.sy+b*.6,ty:P.ready.ty+b*.9,hx:0,hy:b*.4};S.aimB=0}
- else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=offsetPose(mix(P.ready,P.aim,e),S.aim,e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
- else if(ph==='aim'){S.aimB=1;S.pose=offsetPose(P.aim,curAim(t),1)}
+ else if(ph==='ready'){const b=Math.sin(t*1.6)*3;S.pose={...P.ready,ny:P.ready.ny+b*.6,ay:P.ready.ay+b*1.2,oy:b*.5};S.aimB=0}
+ else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=mix(P.ready,aimPose(S.aim),e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
+ else if(ph==='aim'){S.aimB=1;S.pose=aimPose(curAim(t))}
  else if(ph==='flight'){const D=.27,k=clamp(S.pt/D,0,1);S.pose=mix(S.from,S.to,eOut(clamp(S.pt/.35,0,1)));S.pose.aA=0;if(k>=1){if(S.shot.kind==='sky')setPhase('overfly');else{onImpact();setPhase('impact')}}}
  else if(ph==='overfly'){S.pose=mix(S.from,S.to,eOut(clamp((S.pt+.27)/.35,0,1)));S.pose.aA=0;if(S.pt>=.5){onImpact();setPhase('impact')}}
  else if(ph==='impact'){S.pose=mix(S.from,S.to,eOut(clamp((S.pt+.27)/.35,0,1)));S.pose.aA=0;if(S.pt>1.15){setPhase('lower',S.pose,P.lower)}}
@@ -366,7 +384,7 @@ function render(t){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#4a8fd8';ctx
  // السهم الطائر
  /* رمية فوق الجدار: يكمل السهم طيرانه وينزل خلف الجدار فيختفي وراءه */
  if(S.phase==='overfly'&&S.shot){const sh=S.shot,p=clamp(S.pt/.5,0,1),WT=414;let ux=sh.ex-sh.sx,uy=sh.ey-sh.sy;const ul=Math.hypot(ux,uy);ux/=ul;uy/=ul;const drop=WT+45-sh.ey;const x=sh.ex+ux*110*p,y=sh.ey+uy*110*p+drop*p*p;let vx=ux*110,vy=uy*110+2*drop*p;const vl=Math.hypot(vx,vy);const f0x=clamp((sh.nx-sh.ex)*.06,-40,40)/60,f0y=-.8,f0=Math.hypot(f0x,f0y);let tx=f0x/f0*(1-p)-vx/vl*p,ty=f0y/f0*(1-p)-vy/vl*p;const tl=Math.hypot(tx,ty)||1;const len=60*(1-p)+26*p;ctx.save();ctx.beginPath();ctx.rect(0,0,W,WT);ctx.clip();drawArrowBetween(x,y,x+tx/tl*len,y+ty/tl*len,1);ctx.restore()}
- if(S.phase==='flight'&&S.shot){const sh=S.shot,k=clamp(S.pt/.27,0,1),e=k*(2-k)*.35+k*.65;const tx=sh.sx+(sh.ex-sh.sx)*e,ty=sh.sy+(sh.ey-sh.sy)*e-Math.sin(k*Math.PI)*22;const len=566*(1-e)+60*e;let vx=sh.nx-sh.sx,vy=sh.ny-sh.sy;const L=Math.hypot(vx,vy);vx/=L;vy/=L;const fx=clamp((sh.nx-sh.ex)*.06,-40,40)/60,fy=-.8;const bx=vx*(1-e)+fx*e,by=vy*(1-e)+fy*e,bl=Math.hypot(bx,by);
+ if(S.phase==='flight'&&S.shot){const sh=S.shot,k=clamp(S.pt/.27,0,1),e=k*(2-k)*.35+k*.65;const tx=sh.sx+(sh.ex-sh.sx)*e,ty=sh.sy+(sh.ey-sh.sy)*e-Math.sin(k*Math.PI)*22;const len=sh.len*(1-e)+60*e;let vx=sh.nx-sh.sx,vy=sh.ny-sh.sy;const L=Math.hypot(vx,vy);vx/=L;vy/=L;const fx=clamp((sh.nx-sh.ex)*.06,-40,40)/60,fy=-.8;const bx=vx*(1-e)+fx*e,by=vy*(1-e)+fy*e,bl=Math.hypot(bx,by);
   ctx.save();ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=3*(1-e)+1;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+bx/bl*len*1.6,ty+by/bl*len*1.6);ctx.stroke();ctx.restore();
   drawArrowBetween(tx,ty,tx+bx/bl*len,ty+by/bl*len,1)}
  // مساعد التصويب
