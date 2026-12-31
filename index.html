@@ -283,6 +283,8 @@ function solve(p){const N=unproj(p.nx,p.ny,RIG.zN),T=unproj(p.ax,p.ay,RIG.D),F=v
  return{N,F,H,grip:proj(H),nock:{x:p.nx,y:p.ny},tip:proj(N.map((v,i)=>v+F[i]*RIG.arrow)),at:q=>proj(H.map((v,i)=>v+R[i]*q[0]+U[i]*q[1]-F[i]*q[2]))}}
 /* وضعية التصويب نحو نقطة معينة على الشاشة */
 function aimPose(a){const k=Math.pow(Math.max(0,(a.x-836)/536),1.5);return{...P.aim,nx:1480+90*k,ny:690+(a.y-480)*(a.y>480?.25:-.3)+60*k,ax:a.x,ay:a.y}}
+/* وضعية الاستعداد موجّهة نحو مكان الفأرة (بلا شدّ للوتر) */
+function readyPose(){if(!S.mouseOn)return P.ready;const a=S.aim,q=aimPose(a);return{...P.ready,ax:a.x,ay:a.y+50,nx:P.ready.nx+(q.nx-1480),ny:P.ready.ny+(q.ny-690)}}
 const postPose=a=>({...aimPose(a),pull:0,aA:0,hx:260,hy:-30,hr:.2,hA:0});
 /* يرسم الصورة بحيث تقع نقطتاها a و b على النقطتين A و B من الشاشة */
 function drawMap(img,a,b,A,B,alpha,lat=1){if(!img||alpha<=.004)return;const L=Math.hypot(b[0]-a[0],b[1]-a[1]),l=Math.hypot(B.x-A.x,B.y-A.y);if(l<2)return;const sc=l/L;ctx.save();ctx.globalAlpha*=alpha;ctx.translate(A.x,A.y);ctx.rotate(Math.atan2(B.y-A.y,B.x-A.x));ctx.scale(sc,sc*lat);ctx.rotate(-Math.atan2(b[1]-a[1],b[0]-a[0]));ctx.drawImage(img,-a[0],-a[1]);ctx.restore()}
@@ -439,9 +441,9 @@ let last=performance.now(),T0=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T0+=dt;if(!S.paused)step(dt,T0);render(T0);requestAnimationFrame(frame)}
 function step(dt,t){moveTargets(dt);S.pt+=dt;S.since+=dt;const ph=S.phase;
  if(ph==='reload'){const k=clamp(S.pt/.75,0,1);S.pose=mix(P.lower,P.reload,ease(k));if(!S.nocked&&(S.pt>.55||SFX.buf.reload)){S.nocked=true;SFX.nock()}if(S.pending&&S.pt>.05){S.pending=false;loadQ(S.qi+1)}if(k>=1){S.nocked=false;setPhase('settle')}}
- else if(ph==='settle'){const k=clamp(S.pt/.5,0,1);S.pose=mix(P.reload,P.ready,ease(k));if(k>=1){setPhase('ready');if(S.firstHint)hint(true)}}
- else if(ph==='ready'){const b=Math.sin(t*1.6)*3;S.pose={...P.ready,ny:P.ready.ny+b*.6,ay:P.ready.ay+b*1.2,oy:b*.5};S.aimB=0}
- else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=mix(P.ready,aimPose(S.aim),e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
+ else if(ph==='settle'){const k=clamp(S.pt/.5,0,1);S.pose=mix(P.reload,readyPose(),ease(k));if(k>=1){setPhase('ready');if(S.firstHint)hint(true)}}
+ else if(ph==='ready'){const b=Math.sin(t*1.6)*3,r=readyPose();S.pose={...r,ny:r.ny+b*.6,ay:r.ay+b*1.2,oy:b*.5};S.aimB=0}
+ else if(ph==='draw'){const k=clamp(S.pt/.5,0,1),e=ease(k);S.aimB=e;S.pose=mix(readyPose(),aimPose(S.aim),e);if(k>=1){setPhase('aim');if(S.shootReq){S.shootReq=false;release(t)}}}
  else if(ph==='aim'){S.aimB=1;S.pose=aimPose(curAim(t))}
  else if(ph==='flight'){const k=clamp(S.pt/FD,0,1);S.pose=afterShot();if(k>=1){if(S.shot.kind==='sky')setPhase('overfly');else{onImpact();setPhase('impact')}}}
  else if(ph==='overfly'){S.pose=afterShot();if(S.pt>=.5){onImpact();setPhase('impact')}}
@@ -475,7 +477,7 @@ function render(t){ctx.imageSmoothingQuality=bcx.imageSmoothingQuality='high';ct
  drawBurst();
  if(S.phase==='flight'&&S.shot)drawFlight(S.shot,clamp(S.pt/FD,0,1));
  // مساعد التصويب
- if(opts.aim&&(S.phase==='aim'||S.phase==='draw')){const a=curAim(t),al=S.phase==='aim'?1:S.aimB;ctx.save();ctx.globalAlpha=.85*al;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a.x,a.y,9,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(255,60,40,.95)';ctx.beginPath();ctx.arc(a.x,a.y,3,0,Math.PI*2);ctx.fill();ctx.restore()}
+ if(opts.aim&&(S.phase==='aim'||S.phase==='draw'||(S.mouseOn&&S.phase==='ready'))){const a=S.phase==='ready'?S.aim:curAim(t),al=S.phase==='aim'?1:S.phase==='ready'?.6:Math.max(.6,S.aimB);ctx.save();ctx.globalAlpha=.85*al;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a.x,a.y,9,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(255,60,40,.95)';ctx.beginPath();ctx.arc(a.x,a.y,3,0,Math.PI*2);ctx.fill();ctx.restore()}
  if(S.phase!=='menu'||true)drawRig(S.pose,t);
  // لافتة النتيجة
  if(S.banner){const b=S.banner,a=clamp(b.t*5,0,1)*clamp((2.3-b.t)*3,0,1);if(a>0){ctx.save();ctx.globalAlpha=a;ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 40px Cairo, sans-serif';const w=ctx.measureText(b.txt).width+60,y=200-eOut(clamp(b.t*4,0,1))*14;ctx.fillStyle=b.col;ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=14;roundRect(836-w/2,y-34,w,68,18);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.fillText(b.txt,836,y+2);ctx.restore()}}}
@@ -483,8 +485,10 @@ function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,
 
 /* ============ الإدخال ============ */
 let ptr=null;
-cv.addEventListener('pointerdown',e=>{SFX.resume();if(S.paused||document.querySelector('.ov.on'))return;if(S.phase==='ready'){ptr={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}S.aim={x:836,y:470};S.shootReq=false;setPhase('draw');SFX.creak();hint(false)}});
-cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;const k=1.15/V.s;S.aim.x=clamp(S.aim.x+(e.clientX-ptr.x)*k,80,1592);S.aim.y=clamp(S.aim.y+(e.clientY-ptr.y)*k,110,860);ptr.x=e.clientX;ptr.y=e.clientY});
+cv.addEventListener('pointerdown',e=>{SFX.resume();if(S.paused||document.querySelector('.ov.on'))return;if(S.phase==='ready'){ptr={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType==='mouse')mouseAim(e);else S.aim={x:836,y:470};S.shootReq=false;setPhase('draw');SFX.creak();hint(false)}});
+/* الفأرة: التصويب يتبع مكانها مباشرة ولو بلا ضغط؛ اللمس: سحب نسبي كما كان */
+function mouseAim(e){S.aim.x=clamp((e.clientX-V.ox)/V.s,80,1592);S.aim.y=clamp((e.clientY-V.oy)/V.s,110,860);if(!S.mouseOn){S.mouseOn=true;$('hint').textContent='حرّك الفأرة للتصويب، واضغط مع الاستمرار لشدّ القوس، ثم أفلت'}}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseAim(e);if(ptr&&e.pointerId===ptr.id){ptr.x=e.clientX;ptr.y=e.clientY}return}if(!ptr||e.pointerId!==ptr.id)return;const k=1.15/V.s;S.aim.x=clamp(S.aim.x+(e.clientX-ptr.x)*k,80,1592);S.aim.y=clamp(S.aim.y+(e.clientY-ptr.y)*k,110,860);ptr.x=e.clientX;ptr.y=e.clientY});
 function up(e){if(!ptr||e.pointerId!==ptr.id)return;ptr=null;if(S.phase==='aim')release(T0);else if(S.phase==='draw')S.shootReq=true}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&S.phase!=='menu'&&S.phase!=='over'){togglePause()}});
