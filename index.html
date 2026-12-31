@@ -63,7 +63,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .load{position:fixed;inset:0;display:grid;place-items:center;background:#1d140c;z-index:30;font-weight:800;font-size:20px}
 .bar{width:min(320px,70vw);height:12px;background:#3a200c;border-radius:9px;overflow:hidden;margin-top:12px}
 .bar i{display:block;height:100%;width:0;background:#d9a24a;transition:width .2s}
-@media (prefers-reduced-motion:reduce){.btn,.hint,.toast{transition:none}}
+/* قفل الوضع الأفقي: يغطي كل شيء على الأجهزة اللمسية حين تكون عمودية */
+#rotLock{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#3a2412,#1d140c);touch-action:none}
+html.rot #rotLock{display:grid}
+#rotLock .panel{max-width:340px}
+#rotLock h1{font-size:40px}
+.rphone{width:120px;height:120px;display:block;margin:0 auto 6px}
+.rphone .ph{transform-origin:60px 54px;animation:rturn 2.2s ease-in-out infinite}
+@keyframes rturn{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+/* شاشات قليلة الارتفاع (الهاتف بالعرض) */
+@media (max-height:500px){.panel{padding:12px 16px;max-height:94vh}.panel h1{font-size:34px;margin:0 0 2px}.panel p{margin:2px 0 6px;font-size:15px}.btn{min-height:42px;margin:6px 0;font-size:18px}.row .btn{font-size:16px}.tog{padding:5px 10px;margin:5px 0;font-size:15px}.lvls button{min-height:40px}.hint{font-size:13px;padding:6px 12px}}
+@media (prefers-reduced-motion:reduce){.btn,.hint,.toast{transition:none}.rphone .ph{animation:none;transform:rotate(-90deg)}}
 </style>
 </head>
 <body>
@@ -136,11 +146,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   </div>
 </div>
 
-<div class="ov" id="ovRotate">
+<div id="rotLock" role="alert" aria-live="assertive">
   <div class="panel">
-    <h1 style="font-size:40px">أدِر الجهاز</h1>
-    <p>اللعبة مصمَّمة للشاشة الأفقية، فأدِر الجوال لتظهر الساحة كاملة.</p>
-    <button class="btn sec" data-close="ovRotate">متابعة على أي حال</button>
+    <svg class="rphone" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#fff3d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect class="ph" x="38" y="14" width="44" height="80" rx="8"/><path d="M18 86a46 46 0 0 0 30 22"/><path d="M42 102l6 6-8 3"/></g></svg>
+    <h1>أدِر هاتفك لتلعب</h1>
+    <p>اللعبة تُلعب بالعرض فقط</p>
   </div>
 </div>
 
@@ -265,7 +275,7 @@ function buildOrder(){S.order=QUESTIONS.map((_,i)=>i);if(opts.shuffle)for(let i=
 function loadQ(i){S.qi=i;const q=QUESTIONS[S.order[i]];S.cur=q;const m=[0,1,2];for(let k=2;k>0;k--){const j=Math.floor(Math.random()*(k+1));[m[k],m[j]]=[m[j],m[k]]}S.ansMap=m;S.answered=false;S.glow=[0,0,0];S.qShow={q:q.q,a:m.map(ix=>q.a[ix]),correctT:m.indexOf(0)};S.qAlpha=0;S.banner=null;hud()}
 function hud(){$('hScore').textContent=S.score;$('hNum').textContent=Math.min(S.qi+1,S.order.length);$('hTot').textContent=S.order.length}
 function setPhase(p,from,to){S.phase=p;S.pt=0;if(from)S.from=from;if(to)S.to=to}
-function startGame(){SFX.resume();setLevel(opts.level);buildOrder();S.score=0;S.correct=0;S.wrong=0;S.misses=0;S.stuck=[];S.cracks=[[],[],[]];S.chips=[];S.dust=[];S.rings=[];loadQ(0);S.qAlpha=0;closeAll();$('hud').style.display='flex';S.pose=P.lower;setPhase('reload',P.lower,P.reload);S.reloadNext=false;S.firstHint=true;if(VH>VW*1.05)$('ovRotate').classList.add('on')}
+function startGame(){SFX.resume();setLevel(opts.level);buildOrder();S.score=0;S.correct=0;S.wrong=0;S.misses=0;S.stuck=[];S.cracks=[[],[],[]];S.chips=[];S.dust=[];S.rings=[];loadQ(0);S.qAlpha=0;closeAll();$('hud').style.display='flex';S.pose=P.lower;setPhase('reload',P.lower,P.reload);S.reloadNext=false;S.firstHint=true}
 
 /* ============ الرسم: تحويل العالم إلى الشاشة ============ */
 let VW=0,VH=0,DPR=1,V={s:1,ox:0,oy:0};
@@ -438,7 +448,7 @@ function endGame(){setPhase('over');$('eScore').textContent=S.score;$('eLine').t
 
 /* ============ الحلقة الرئيسية ============ */
 let last=performance.now(),T0=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T0+=dt;if(!S.paused)step(dt,T0);render(T0);requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T0+=dt;if(!S.paused&&!S.rotLock)step(dt,T0);render(T0);requestAnimationFrame(frame)}
 function step(dt,t){moveTargets(dt);S.pt+=dt;S.since+=dt;const ph=S.phase;
  if(ph==='reload'){const k=clamp(S.pt/.75,0,1);S.pose=mix(P.lower,P.reload,ease(k));if(!S.nocked&&(S.pt>.55||SFX.buf.reload)){S.nocked=true;SFX.nock()}if(S.pending&&S.pt>.05){S.pending=false;loadQ(S.qi+1)}if(k>=1){S.nocked=false;setPhase('settle')}}
  else if(ph==='settle'){const k=clamp(S.pt/.5,0,1);S.pose=mix(P.reload,readyPose(),ease(k));if(k>=1){setPhase('ready');if(S.firstHint)hint(true)}}
@@ -485,7 +495,7 @@ function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,
 
 /* ============ الإدخال ============ */
 let ptr=null;
-cv.addEventListener('pointerdown',e=>{SFX.resume();if(S.paused||document.querySelector('.ov.on'))return;if(S.phase==='ready'){ptr={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType==='mouse')mouseAim(e);else S.aim={x:836,y:470};S.shootReq=false;setPhase('draw');SFX.creak();hint(false)}});
+cv.addEventListener('pointerdown',e=>{SFX.resume();if(S.paused||S.rotLock||document.querySelector('.ov.on'))return;if(S.phase==='ready'){ptr={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}if(e.pointerType==='mouse')mouseAim(e);else S.aim={x:836,y:470};S.shootReq=false;setPhase('draw');SFX.creak();hint(false)}});
 /* الفأرة: التصويب يتبع مكانها مباشرة ولو بلا ضغط؛ اللمس: سحب نسبي كما كان */
 function mouseAim(e){S.aim.x=clamp((e.clientX-V.ox)/V.s,80,1592);S.aim.y=clamp((e.clientY-V.oy)/V.s,110,860);if(!S.mouseOn){S.mouseOn=true;$('hint').textContent='حرّك الفأرة للتصويب، واضغط مع الاستمرار لشدّ القوس، ثم أفلت'}}
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouseAim(e);if(ptr&&e.pointerId===ptr.id){ptr.x=e.clientX;ptr.y=e.clientY}return}if(!ptr||e.pointerId!==ptr.id)return;const k=1.15/V.s;S.aim.x=clamp(S.aim.x+(e.clientX-ptr.x)*k,80,1592);S.aim.y=clamp(S.aim.y+(e.clientY-ptr.y)*k,110,860);ptr.x=e.clientX;ptr.y=e.clientY});
@@ -503,12 +513,20 @@ $('lvls').onclick=e=>{const b=e.target.closest('button');if(b)pickLevel(+b.datas
 $('lvls').onkeydown=e=>{const k={ArrowLeft:1,ArrowDown:1,ArrowRight:-1,ArrowUp:-1}[e.key];if(k){e.preventDefault();pickLevel((opts.level+k+3)%3);$('lvls').children[opts.level].focus()}};
 function pickLevel(l){opts.level=l;store.set(LS_O,opts);setLevel(l)}
 setLevel(opts.level);
-$('bStart').onclick=()=>startGame();
+/* اللعب بالعرض فقط: على الأجهزة اللمسية تُغطّى اللعبة حين يكون الجهاز عموديًا */
+const mq=q=>{try{return matchMedia(q).matches}catch(e){return false}};
+function isPortrait(){const o=screen.orientation&&screen.orientation.type;if(o)return o.startsWith('portrait');if(typeof window.orientation==='number')return Math.abs(window.orientation)!==90;return mq('(orientation: portrait)')}
+function checkRot(){const lock=mq('(pointer: coarse)')&&isPortrait();if(lock===!!S.rotLock)return;S.rotLock=lock;document.documentElement.classList.toggle('rot',lock);
+ if(lock){ptr=null;S.shootReq=false;if(S.phase==='draw'||S.phase==='aim'){setPhase('ready')}hint(false)}}
+addEventListener('resize',checkRot);addEventListener('orientationchange',()=>setTimeout(checkRot,60));try{screen.orientation&&screen.orientation.addEventListener('change',checkRot)}catch(e){}
+checkRot();
+function goLandscape(){if(!mq('(pointer: coarse)'))return;try{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq&&!document.fullscreenElement){const pr=rq.call(el,{navigationUI:'hide'});if(pr&&pr.then)pr.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}else if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+$('bStart').onclick=()=>{goLandscape();startGame()};
 $('bHow').onclick=()=>$('ovHow').classList.add('on');
 $('bMenu').onclick=togglePause;
 $('bResume').onclick=closeAll;
-$('bRestart').onclick=()=>startGame();
-$('bAgain').onclick=()=>startGame();
+$('bRestart').onclick=()=>{goLandscape();startGame()};
+$('bAgain').onclick=()=>{goLandscape();startGame()};
 const goHome=()=>{closeAll();S.phase='menu';S.qShow=null;$('hud').style.display='none';$('ovStart').classList.add('on');hint(false)};
 $('bHome').onclick=goHome;$('bHome2').onclick=goHome;
 let editFrom='ovStart';
