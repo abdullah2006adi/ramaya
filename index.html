@@ -45,17 +45,26 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .tog{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0002;border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600;font-size:16px;text-align:start;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:#d9a24a}
 .big{font-family:Lalezar,Cairo,sans-serif;font-size:64px;line-height:1;color:#fff;text-shadow:0 3px 0 #3a200c}
-.ed{width:min(860px,100%);text-align:start}
-.ed h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:34px;margin:0 0 4px;color:#fff3d6}
-.qcard{background:#f6e6c4;color:var(--ink);border-radius:12px;padding:10px;margin:10px 0;border:2px solid #3a200c}
-.qcard .top{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-weight:800}
-.qcard .top span{flex:1}
-.qcard textarea,.qcard input,.imp{width:100%;font:600 16px Cairo,sans-serif;border-radius:8px;border:2px solid #b08a5a;padding:6px 8px;background:#fffaf0;color:var(--ink);margin:3px 0}
-.qcard textarea{min-height:52px;resize:vertical}
-.qcard .ok{border-color:var(--good);background:#eefbea}
-.qcard .ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.qcard label{font-size:13px;font-weight:800;color:#5c3416}
-@media(max-width:560px){.qcard .ans{grid-template-columns:1fr}}
+.ed{width:min(1120px,100%);text-align:start}
+.ed h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:34px;margin:0;color:#fff3d6;flex:1}
+.edtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn.mini{display:inline-grid;place-items:center;width:auto;min-height:44px;margin:0;padding:0 16px;font-size:16px}
+.qrow{display:grid;grid-template-columns:26px minmax(0,2.3fr) repeat(3,minmax(0,1fr)) 36px;gap:4px;align-items:center;margin:4px 0}
+.qhead{position:sticky;top:-22px;z-index:2;background:#7a4a25;padding:6px 0;margin:0;font:800 14px Cairo,sans-serif;color:#ffe9c2;border-bottom:2px solid #3a200c}
+.qhead span:nth-child(3){color:#b6f5c4}
+.qrow>b{font:800 13px Cairo,sans-serif;color:#ffe2b3;text-align:center}
+.qrow input{width:100%;height:38px;font:600 15px Cairo,sans-serif;border-radius:7px;border:2px solid #b08a5a;padding:3px 7px;background:#fffaf0;color:var(--ink);text-overflow:ellipsis}
+.qrow input:focus{outline:3px solid var(--gold);outline-offset:0;text-overflow:clip}
+.qrow input.ok{border-color:var(--good);background:#eefbea}
+.qrow.bad input:placeholder-shown{border-color:var(--bad);background:#ffe8e8}
+.qrow.new input{box-shadow:0 0 0 2px #f0b429}
+.qrow .del{min-width:36px;width:36px;min-height:36px;padding:0;font-size:18px}
+.plus{display:block;margin:8px auto 4px;width:48px;height:48px;border-radius:50%;border:3px solid #3a200c;background:linear-gradient(#f3d08a,#d9a24a);color:#3a200c;font:800 30px/1 Cairo,sans-serif;cursor:pointer;box-shadow:0 3px 0 #3a200c}
+.plus:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.impmsg{background:#0003;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-size:15px;color:#fff3d6}
+.impmsg .row{margin-top:6px}.impmsg .btn{min-height:40px;margin:2px 0;font-size:15px}
+@media (max-height:500px){.ed h2{font-size:26px}.qrow input{height:32px;font-size:13px;padding:2px 5px}.qhead{top:-12px;font-size:12px}.plus{width:40px;height:40px;font-size:24px}}
+@media (max-width:700px){.qrow{grid-template-columns:20px minmax(0,1.8fr) repeat(3,minmax(0,1fr)) 30px;gap:3px}.qrow input{font-size:13px;padding:2px 4px}.qrow .del{min-width:30px;width:30px}}
 .del{border:0;background:var(--bad);color:#fff;border-radius:8px;min-width:44px;min-height:36px;font:800 15px Cairo,sans-serif;cursor:pointer}
 .imp{min-height:90px;direction:ltr;text-align:left;font:13px/1.4 monospace}
 .note{font-size:14px;color:#ffe2b3;opacity:.9}
@@ -156,11 +165,18 @@ html.rot #rotLock{display:grid}
 
 <div class="ov" id="ovEdit">
   <div class="panel ed">
-    <h2>محرر الأسئلة</h2>
-    <p class="note" style="margin:0 0 6px">اكتب السؤال، ثم الإجابة الصحيحة في الخانة الخضراء، ثم إجابتين خاطئتين. تتوزع الإجابات على الدوائر عشوائيًا في كل مرة. تُحفظ الأسئلة في هذا المتصفح.</p>
+    <div class="edtop">
+      <h2>محرر الأسئلة</h2>
+      <label class="btn sec mini" for="xlFile">استيراد من إكسل</label>
+      <input type="file" id="xlFile" accept=".xlsx,.csv,.txt,text/csv" hidden>
+    </div>
+    <p class="note">سؤال في كل سطر. في إكسل: العمود A السؤال، وB الإجابة الصحيحة، وC وD إجابتان خاطئتان. ويمكنك أيضًا نسخ الخلايا من إكسل ولصقها في أي خانة هنا.</p>
+    <div id="impMsg" class="impmsg" hidden></div>
+    <div class="qhead qrow" aria-hidden="true"><span>#</span><span>السؤال</span><span>الإجابة الصحيحة</span><span>إجابة خاطئة</span><span>إجابة خاطئة</span><span></span></div>
     <div id="qList"></div>
+    <button class="plus" id="bAddQ" aria-label="إضافة سؤال جديد" title="إضافة سؤال جديد">+</button>
+    <div id="edMsg" class="impmsg" hidden></div>
     <div class="row">
-      <button class="btn" id="bAddQ">إضافة سؤال</button>
       <button class="btn" id="bSaveQ">حفظ والعودة</button>
     </div>
     <details style="margin-top:6px">
@@ -539,13 +555,80 @@ $('bSound').onclick=()=>{opts.sound=!opts.sound;store.set(LS_O,opts);SFX.resume(
 /* ============ محرر الأسئلة ============ */
 let draft=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function openEditor(){draft=QUESTIONS.map(x=>({q:x.q,a:[...x.a]}));renderEd();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));$('ovEdit').classList.add('on');S.paused=true}
-function renderEd(){$('qList').innerHTML=draft.map((x,i)=>`<div class="qcard" data-i="${i}"><div class="top"><span>السؤال ${i+1}</span><button class="del" data-del="${i}" aria-label="حذف السؤال ${i+1}">حذف</button></div><textarea id="q${i}" data-f="q" aria-label="نص السؤال">${esc(x.q)}</textarea><div class="ans"><div><label for="a${i}_0">الإجابة الصحيحة</label><input id="a${i}_0" class="ok" data-f="0" value="${esc(x.a[0])}"></div><div><label for="a${i}_1">إجابة خاطئة</label><input id="a${i}_1" data-f="1" value="${esc(x.a[1])}"></div><div><label for="a${i}_2">إجابة خاطئة</label><input id="a${i}_2" data-f="2" value="${esc(x.a[2])}"></div></div></div>`).join('')}
-$('qList').addEventListener('input',e=>{const c=e.target.closest('.qcard');if(!c)return;const i=+c.dataset.i,f=e.target.dataset.f;if(f==='q')draft[i].q=e.target.value;else if(f!=null)draft[i].a[+f]=e.target.value});
+function openEditor(){draft=QUESTIONS.map(x=>({q:x.q,a:[...x.a]}));saveWarned=false;pendingImp=null;edMsg('impMsg');edMsg('edMsg');renderEd();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));$('ovEdit').classList.add('on');S.paused=true}
+/*XL-START*/
+/* قراءة ملفات إكسل (xlsx) و CSV والخلايا الملصوقة، دون أي مكتبة خارجية */
+const XL={
+ ent(s){return s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|apos);/gi,(m,e)=>e[0]==='#'?String.fromCodePoint(e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):+e.slice(1)):({lt:'<',gt:'>',amp:'&',quot:'"',apos:"'"})[e.toLowerCase()])},
+ async unzip(buf){const d=new DataView(buf),u8=new Uint8Array(buf);let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-65600);i--)if(d.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('zip');const n=d.getUint16(e+10,true);let p=d.getUint32(e+16,true);const files={};const td=new TextDecoder();
+  for(let k=0;k<n;k++){if(d.getUint32(p,true)!==0x02014b50)break;const m=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),lo=d.getUint32(p+42,true);
+   const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;files[name]={m,cs,lo}}
+  const get=async name=>{const f=files[name];if(!f)return null;const l=f.lo,st=l+30+d.getUint16(l+26,true)+d.getUint16(l+28,true),raw=u8.slice(st,st+f.cs);
+   if(f.m===0)return td.decode(raw);if(f.m!==8)throw new Error('zipmethod');const ds=new DecompressionStream('deflate-raw');const out=await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer();return td.decode(out)};
+  return{names:Object.keys(files),get}},
+ num(v){const x=Number(v);if(v===''||!Number.isFinite(x))return v;return String(parseFloat(x.toPrecision(12)))},
+ async xlsx(buf){const z=await XL.unzip(buf);const ss=[];const sx=await z.get('xl/sharedStrings.xml');
+  if(sx)for(const m of sx.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)){const body=m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g,'');let t='';for(const q of body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>|<t\b[^>]*\/>/g))t+=q[1]||'';ss.push(XL.ent(t))}
+  let path=null;const wb=await z.get('xl/workbook.xml'),rels=await z.get('xl/_rels/workbook.xml.rels');
+  if(wb&&rels){const s1=wb.match(/<sheet\b[^>]*?r:id="([^"]+)"/);if(s1){const r=rels.match(new RegExp('<Relationship\\b[^>]*Id="'+s1[1]+'"[^>]*>'));const tg=r&&r[0].match(/Target="([^"]+)"/);if(tg){let t=tg[1];path=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}}}
+  if(!path||!z.names.includes(path))path=z.names.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)))[0];
+  const sh=path&&await z.get(path);if(!sh)throw new Error('sheet');const rows=[];
+  const col=r=>{let c=0;for(const ch of r.match(/^[A-Z]+/i)[0].toUpperCase())c=c*26+ch.charCodeAt(0)-64;return c-1};
+  for(const rm of sh.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)){const rn=(rm[1].match(/\br="(\d+)"/)||[])[1];const ri=rn?+rn-1:rows.length;const row=[];let ci=0;
+   for(const cm of (rm[2]||'').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const a=cm[1],body=cm[2]||'';const ref=(a.match(/\br="([A-Z]+)\d+"/i)||[])[1];if(ref)ci=col(ref);const t=(a.match(/\bt="([^"]+)"/)||[])[1]||'n';
+    const v=(body.match(/<v\b[^>]*>([\s\S]*?)<\/v>/)||[])[1];let val='';
+    if(t==='s')val=v!=null?(ss[+v]??''):'';else if(t==='inlineStr'){for(const q of body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g))val+=XL.ent(q[1])}
+    else if(t==='b')val=v==='1'?'صح':'خطأ';else if(t==='e')val='';else if(t==='str')val=v!=null?XL.ent(v):'';else val=v!=null?XL.num(XL.ent(v)):'';
+    row[ci]=val;ci++}
+   rows[ri]=Array.from(row,x=>x??'')}
+  return Array.from(rows,r=>r||[])},
+ decode(buf){const u=new Uint8Array(buf);if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(u.subarray(2));if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(u.subarray(2));
+  if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)return new TextDecoder().decode(u.subarray(3));try{return new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(e){try{return new TextDecoder('windows-1256').decode(u)}catch(e2){return new TextDecoder().decode(u)}}},
+ delimited(text,delim){text=text.replace(/^\uFEFF/,'');if(!delim){const first=text.split(/\r?\n/,1)[0].replace(/"[^"]*"/g,'');const c={'\t':0,';':0,',':0};for(const ch of first)if(ch in c)c[ch]++;delim=c['\t']?'\t':c[';']>c[',']?';':','}
+  const rows=[];let row=[],f='',q=false,i=0;while(i<text.length){const ch=text[i];
+   if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i+=2;continue}q=false;i++;continue}f+=ch;i++;continue}
+   if(ch==='"'&&f===''){q=true;i++;continue}if(ch===delim){row.push(f);f='';i++;continue}
+   if(ch==='\r'||ch==='\n'){row.push(f);rows.push(row);row=[];f='';i+=(ch==='\r'&&text[i+1]==='\n')?2:1;continue}f+=ch;i++}
+  if(f!==''||row.length){row.push(f);rows.push(row)}return rows},
+ toQs(rows){const clean=rows.map(r=>(r||[]).map(c=>String(c??'').replace(/\s+/g,' ').trim()));let start=0;
+  const HW=/^(ال)?(سؤال|أسئلة)|الإجاب|إجابة|اجابة|جواب|خاطئ|صحيح|^questions?$|answer|correct|wrong/i;const isHead=r=>r.every(c=>c.length<40)&&(r.filter(c=>HW.test(c)).length>=2||/^(ال)?سؤال\s*\d*$|^questions?$/i.test(r[0]||''));
+  const firstIdx=clean.findIndex(r=>r.some(Boolean));let header=false;if(firstIdx>=0&&isHead(clean[firstIdx])){header=true;start=firstIdx+1}
+  const qs=[],bad=[],extra=[];let empty=0;
+  for(let i=start;i<clean.length;i++){const r=clean[i];if(!r.some(Boolean)){empty++;continue}const w=r.slice(2).filter(Boolean);
+   const x={q:r[0]||'',a:[r[1]||'',w[0]||'',w[1]||''],src:i+1};if(w.length>2)extra.push(i+1);if(!x.q||x.a.some(s=>!s))bad.push(i+1);qs.push(x)}
+  return{qs,bad,extra,header,empty}}
+};
+/*XL-END*/
+
+const EDP=['السؤال','الإجابة الصحيحة','إجابة خاطئة','إجابة خاطئة'];
+function rowHTML(x,i,cls=''){const bad=x.a.some(v=>!String(v).trim())||!String(x.q).trim();return `<div class="qrow${bad&&x.chk?' bad':''}${cls}" data-i="${i}"><b>${i+1}</b><input id="q${i}" data-f="q" value="${esc(x.q)}" title="${esc(x.q)}" placeholder="${EDP[0]}" aria-label="${EDP[0]} ${i+1}">${[0,1,2].map(k=>`<input id="a${i}_${k}" data-f="${k}"${k?'':' class="ok"'} value="${esc(x.a[k])}" title="${esc(x.a[k])}" placeholder="${EDP[k+1]}" aria-label="${EDP[k+1]} ${i+1}">`).join('')}<button class="del" data-del="${i}" aria-label="حذف السؤال ${i+1}" title="حذف">×</button></div>`}
+function renderEd(fresh){$('qList').innerHTML=draft.map((x,i)=>rowHTML(x,i,fresh&&fresh.has(i)?' new':'')).join('')}
+function edMsg(id,html){const m=$(id);if(!html){m.hidden=true;m.innerHTML='';return}m.hidden=false;m.innerHTML=html}
+$('qList').addEventListener('input',e=>{const c=e.target.closest('.qrow');if(!c)return;const i=+c.dataset.i,f=e.target.dataset.f;if(f==='q')draft[i].q=e.target.value;else if(f!=null)draft[i].a[+f]=e.target.value;e.target.title=e.target.value});
 $('qList').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;draft.splice(+d,1);renderEd()});
-$('bAddQ').onclick=()=>{draft.push({q:'',a:['','','']});renderEd();const n=draft.length-1;$('q'+n).focus()};
-$('bSaveQ').onclick=()=>{const clean=draft.map(x=>({q:x.q.trim(),a:x.a.map(s=>s.trim())})).filter(x=>x.q&&x.a.every(Boolean));if(!clean.length){toast('أضف سؤالًا واحدًا كاملًا على الأقل');return}const dropped=draft.length-clean.length;QUESTIONS=clean;store.set(LS_Q,QUESTIONS);$('ovEdit').classList.remove('on');toast(dropped?`حُفظت الأسئلة، وتُرك ${dropped} سؤال ناقص`:'حُفظت الأسئلة');if(editFrom==='ovPause'&&S.phase!=='menu'){startGame()}else{$('ovStart').classList.add('on');S.paused=false}};
-$('bCopyQ').onclick=()=>{const txt=JSON.stringify(draft,null,1);$('impBox').value=txt;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('نُسخت الأسئلة')).catch(()=>{$('impBox').select();toast('حدِّد النص وانسخه')})};
+$('bAddQ').onclick=()=>{draft.push({q:'',a:['','','']});renderEd();const n=draft.length-1,el=$('q'+n);el.focus();el.scrollIntoView({block:'nearest'})};
+/* الاستيراد من إكسل: ملف أو خلايا ملصوقة، ثم يختار المعلّم الإضافة أو الاستبدال */
+let pendingImp=null;
+const nQ=n=>n===1?'سؤالًا واحدًا':n===2?'سؤالين':n<=10?n+' أسئلة':n+' سؤالًا',nL=a=>(a.length===1?'السطر ':'الأسطر ')+a.join('، ');
+function showImport(res,from){const n=res.qs.length;if(!n){edMsg('impMsg',`لم أجد أسئلة في ${esc(from)}.`);return}
+ pendingImp=res;const parts=[`وجدتُ ${nQ(n)} في ${esc(from)}.`];
+ if(res.header)parts.push('تركتُ سطر العناوين الأول.');
+ if(res.bad.length)parts.push(`${nL(res.bad)} ${res.bad.length===1?'ناقص وسيظهر مظللًا لتكمله':'ناقصة وستظهر مظللة لتكملها'}.`);
+ if(res.extra.length)parts.push(`في ${nL(res.extra)} أكثر من إجابتين خاطئتين، فأخذت أول اثنتين فقط.`);
+ if(res.empty)parts.push('تركتُ الأسطر الفارغة.');
+ edMsg('impMsg',parts.join(' ')+`<div class="row"><button class="btn" data-imp="add">إضافة إلى القائمة</button><button class="btn sec" data-imp="rep">استبدال القائمة</button><button class="btn sec" data-imp="no">إلغاء</button></div>`);
+ $('impMsg').scrollIntoView({block:'nearest'})}
+$('impMsg').addEventListener('click',e=>{const k=e.target.dataset.imp;if(!k)return;const res=pendingImp;pendingImp=null;edMsg('impMsg');if(k==='no'||!res)return;
+ const rows=res.qs.map(x=>({q:x.q,a:[...x.a],chk:true}));const start=k==='rep'?0:draft.length;draft=k==='rep'?rows:draft.concat(rows);
+ const fresh=new Set(rows.map((_,j)=>start+j));renderEd(fresh);edMsg('edMsg');toast(`أُضيف ${nQ(rows.length)} إلى القائمة، راجعها ثم اضغط «حفظ»`);const el=$('q'+start);if(el)el.scrollIntoView({block:'center'})});
+$('xlFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{const buf=await f.arrayBuffer();let rows;if(/\.xlsx$/i.test(f.name)||new Uint8Array(buf.slice(0,2))[0]===0x50)rows=await XL.xlsx(buf);else rows=XL.delimited(XL.decode(buf));showImport(XL.toQs(rows),'الملف «'+f.name+'»')}
+ catch(err){edMsg('impMsg',/\.xls$/i.test(f.name)?'هذا ملف إكسل قديم (xls). احفظه من إكسل بصيغة xlsx ثم أعد المحاولة.':'تعذّرت قراءة الملف. احفظه من إكسل بصيغة xlsx أو CSV ثم أعد المحاولة.')}});
+$('qList').addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text/plain');if(!t||!t.includes('\t'))return;e.preventDefault();showImport(XL.toQs(XL.delimited(t,'\t')),'الخلايا الملصوقة')});
+let saveWarned=false;
+$('bSaveQ').onclick=()=>{const inc=draft.map((x,i)=>[x,i]).filter(([x])=>(x.q.trim()||x.a.some(v=>v.trim()))&&(!x.q.trim()||x.a.some(v=>!v.trim())));if(inc.length&&!saveWarned){saveWarned=true;inc.forEach(([x])=>x.chk=true);renderEd();edMsg('edMsg',`في القائمة أسطر ناقصة مظللة بالأحمر (${inc.map(([,i])=>i+1).join('، ')}). أكملها، أو اضغط «حفظ والعودة» مرة أخرى لتركها وحفظ الباقي.`);$('edMsg').scrollIntoView({block:'nearest'});return}saveWarned=false;edMsg('edMsg');const clean=draft.map(x=>({q:x.q.trim(),a:x.a.map(s=>s.trim())})).filter(x=>x.q&&x.a.every(Boolean));if(!clean.length){toast('أضف سؤالًا واحدًا كاملًا على الأقل');return}const dropped=draft.length-clean.length;QUESTIONS=clean;store.set(LS_Q,QUESTIONS);$('ovEdit').classList.remove('on');toast(dropped?`حُفظت الأسئلة، وتُرك ${dropped} سؤال ناقص`:'حُفظت الأسئلة');if(editFrom==='ovPause'&&S.phase!=='menu'){startGame()}else{$('ovStart').classList.add('on');S.paused=false}};
+$('bCopyQ').onclick=()=>{const txt=JSON.stringify(draft.map(({q,a})=>({q,a})),null,1);$('impBox').value=txt;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('نُسخت الأسئلة')).catch(()=>{$('impBox').select();toast('حدِّد النص وانسخه')})};
 $('bImpQ').onclick=()=>{let v;try{v=validQs(JSON.parse($('impBox').value))}catch(e){v=null}if(!v){toast('النص غير صالح');return}draft=v;renderEd();toast(`استُورد ${v.length} سؤال، اضغط حفظ`)};
 $('bResetQ').onclick=()=>{draft=SAMPLE.map(x=>({q:x.q,a:[...x.a]}));renderEd();toast('أُعيدت الأسئلة النموذجية، اضغط حفظ')};
 
