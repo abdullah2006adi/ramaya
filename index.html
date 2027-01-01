@@ -170,7 +170,7 @@ html.rot #rotLock{display:grid}
       <label class="btn sec mini" for="xlFile">استيراد من إكسل</label>
       <input type="file" id="xlFile" accept=".xlsx,.csv,.txt,text/csv" hidden>
     </div>
-    <p class="note">سؤال في كل سطر. في إكسل: العمود A السؤال، وB الإجابة الصحيحة، وC وD إجابتان خاطئتان. ويمكنك أيضًا نسخ الخلايا من إكسل ولصقها في أي خانة هنا.</p>
+    <p class="note">انسخ الخلايا من إكسل، ثم ضع المؤشر في خانة واضغط Ctrl+V، فتنزل في الخانات (السؤال، فالإجابة الصحيحة، فالخاطئتان).</p>
     <div id="impMsg" class="impmsg" hidden></div>
     <div class="qhead qrow" aria-hidden="true"><span>#</span><span>السؤال</span><span>الإجابة الصحيحة</span><span>إجابة خاطئة</span><span>إجابة خاطئة</span><span></span></div>
     <div id="qList"></div>
@@ -521,7 +521,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&S.phase!=='menu'&&S.phase!==
 
 /* ============ الواجهة ============ */
 function hint(on){$('hint').style.opacity=on?1:0}
-function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,1800)}
+function toast(m,ms){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,ms||1800)}
 function closeAll(){document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));S.paused=false}
 function togglePause(){const o=$('ovPause');if(o.classList.contains('on')){closeAll()}else{closeAll();o.classList.add('on');S.paused=true}}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).classList.remove('on')));
@@ -555,7 +555,7 @@ $('bSound').onclick=()=>{opts.sound=!opts.sound;store.set(LS_O,opts);SFX.resume(
 /* ============ محرر الأسئلة ============ */
 let draft=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function openEditor(){draft=QUESTIONS.map(x=>({q:x.q,a:[...x.a]}));saveWarned=false;pendingImp=null;edMsg('impMsg');edMsg('edMsg');renderEd();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));$('ovEdit').classList.add('on');S.paused=true}
+function openEditor(){draft=QUESTIONS.map(x=>({q:x.q,a:[...x.a]}));saveWarned=false;pasteUndo=null;pendingImp=null;edMsg('impMsg');edMsg('edMsg');renderEd();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));$('ovEdit').classList.add('on');S.paused=true}
 /*XL-START*/
 /* قراءة ملفات إكسل (xlsx) و CSV والخلايا الملصوقة، دون أي مكتبة خارجية */
 const XL={
@@ -591,8 +591,9 @@ const XL={
    if(ch==='"'&&f===''){q=true;i++;continue}if(ch===delim){row.push(f);f='';i++;continue}
    if(ch==='\r'||ch==='\n'){row.push(f);rows.push(row);row=[];f='';i+=(ch==='\r'&&text[i+1]==='\n')?2:1;continue}f+=ch;i++}
   if(f!==''||row.length){row.push(f);rows.push(row)}return rows},
+ isHead(r){const HW=/^(ال)?(سؤال|أسئلة)|الإجاب|إجابة|اجابة|جواب|خاطئ|صحيح|^questions?$|answer|correct|wrong/i;return r.every(c=>c.length<40)&&(r.filter(c=>HW.test(c)).length>=2||/^(ال)?سؤال\s*\d*$|^questions?$/i.test(r[0]||''))},
  toQs(rows){const clean=rows.map(r=>(r||[]).map(c=>String(c??'').replace(/\s+/g,' ').trim()));let start=0;
-  const HW=/^(ال)?(سؤال|أسئلة)|الإجاب|إجابة|اجابة|جواب|خاطئ|صحيح|^questions?$|answer|correct|wrong/i;const isHead=r=>r.every(c=>c.length<40)&&(r.filter(c=>HW.test(c)).length>=2||/^(ال)?سؤال\s*\d*$|^questions?$/i.test(r[0]||''));
+  const isHead=XL.isHead;
   const firstIdx=clean.findIndex(r=>r.some(Boolean));let header=false;if(firstIdx>=0&&isHead(clean[firstIdx])){header=true;start=firstIdx+1}
   const qs=[],bad=[],extra=[];let empty=0;
   for(let i=start;i<clean.length;i++){const r=clean[i];if(!r.some(Boolean)){empty++;continue}const w=r.slice(2).filter(Boolean);
@@ -603,7 +604,7 @@ const XL={
 
 const EDP=['السؤال','الإجابة الصحيحة','إجابة خاطئة','إجابة خاطئة'];
 function rowHTML(x,i,cls=''){const bad=x.a.some(v=>!String(v).trim())||!String(x.q).trim();return `<div class="qrow${bad&&x.chk?' bad':''}${cls}" data-i="${i}"><b>${i+1}</b><input id="q${i}" data-f="q" value="${esc(x.q)}" title="${esc(x.q)}" placeholder="${EDP[0]}" aria-label="${EDP[0]} ${i+1}">${[0,1,2].map(k=>`<input id="a${i}_${k}" data-f="${k}"${k?'':' class="ok"'} value="${esc(x.a[k])}" title="${esc(x.a[k])}" placeholder="${EDP[k+1]}" aria-label="${EDP[k+1]} ${i+1}">`).join('')}<button class="del" data-del="${i}" aria-label="حذف السؤال ${i+1}" title="حذف">×</button></div>`}
-function renderEd(fresh){$('qList').innerHTML=draft.map((x,i)=>rowHTML(x,i,fresh&&fresh.has(i)?' new':'')).join('')}
+function renderEd(fresh){pasteUndo=null;$('qList').innerHTML=draft.map((x,i)=>rowHTML(x,i,fresh&&fresh.has(i)?' new':'')).join('')}
 function edMsg(id,html){const m=$(id);if(!html){m.hidden=true;m.innerHTML='';return}m.hidden=false;m.innerHTML=html}
 $('qList').addEventListener('input',e=>{const c=e.target.closest('.qrow');if(!c)return;const i=+c.dataset.i,f=e.target.dataset.f;if(f==='q')draft[i].q=e.target.value;else if(f!=null)draft[i].a[+f]=e.target.value;e.target.title=e.target.value});
 $('qList').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;draft.splice(+d,1);renderEd()});
@@ -625,7 +626,30 @@ $('impMsg').addEventListener('click',e=>{const k=e.target.dataset.imp;if(!k)retu
 $('xlFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
  try{const buf=await f.arrayBuffer();let rows;if(/\.xlsx$/i.test(f.name)||new Uint8Array(buf.slice(0,2))[0]===0x50)rows=await XL.xlsx(buf);else rows=XL.delimited(XL.decode(buf));showImport(XL.toQs(rows),'الملف «'+f.name+'»')}
  catch(err){edMsg('impMsg',/\.xls$/i.test(f.name)?'هذا ملف إكسل قديم (xls). احفظه من إكسل بصيغة xlsx ثم أعد المحاولة.':'تعذّرت قراءة الملف. احفظه من إكسل بصيغة xlsx أو CSV ثم أعد المحاولة.')}});
-$('qList').addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text/plain');if(!t||!t.includes('\t'))return;e.preventDefault();showImport(XL.toQs(XL.delimited(t,'\t')),'الخلايا الملصوقة')});
+/* اللصق من إكسل كما في إكسل نفسه: يبدأ من الخانة التي فيها المؤشر، فيملأ عبر السطر وإلى الأسفل */
+let pasteUndo=null;
+const FCOL={q:0,'0':1,'1':2,'2':3};
+$('qList').addEventListener('paste',e=>{const el=e.target;if(!el||el.tagName!=='INPUT')return;const row=el.closest('.qrow');if(!row)return;
+ const dt=e.clipboardData;let t=dt?dt.getData('text/plain'):'';
+ if(!t&&dt){const h=dt.getData('text/html');if(h&&/<table/i.test(h)){const d=new DOMParser().parseFromString(h,'text/html');t=[...d.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(c=>{const v=c.textContent.replace(/\s+/g,' ').trim();return /[\t"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join('\t')).join('\n')}}
+ if(!t)return;
+ t=t.replace(/^\uFEFF/,'').replace(/(\r\n|\r|\n)+$/,'');
+ if(!/[\t\r\n]/.test(t))return; // خانة واحدة: لصق عادي
+ e.preventDefault();
+ let rows=XL.delimited(t,'\t').map(r=>r.map(c=>String(c??'').replace(/\s+/g,' ').trim()));
+ const c0=FCOL[el.dataset.f]??0;
+ if(rows.length===1&&rows[0].length===1){const v=rows[0][0],a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.setRangeText(v,a,b,'end');el.dispatchEvent(new Event('input',{bubbles:true}));return}
+ let head=false;if(c0===0&&rows.length>1&&rows[0].length>1&&XL.isHead(rows[0])){rows=rows.slice(1);head=true}
+ const i0=+row.dataset.i;let extra=false;const snap=draft.map(x=>({q:x.q,a:[...x.a],chk:x.chk}));const fresh=new Set();
+ rows.forEach((r,j)=>{const i=i0+j;while(draft.length<=i)draft.push({q:'',a:['','','']});const x=draft[i];
+  r.forEach((v,k)=>{const c=c0+k;if(c>3){if(v)extra=true;return}if(c===0)x.q=v;else x.a[c-1]=v});x.chk=true;fresh.add(i)});
+ renderEd(fresh);pasteUndo=snap;saveWarned=false;edMsg('edMsg');edMsg('impMsg');pendingImp=null;
+ const f=$(el.id);if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}
+ const inc=[...fresh].filter(i=>{const x=draft[i];return !x.q.trim()||x.a.some(v=>!v.trim())});
+ const last=$('q'+(i0+rows.length-1));if(last)last.scrollIntoView({block:'nearest'});
+ toast(`نزلت ${rows.length===1?'سطرًا واحدًا':rows.length===2?'سطرين':rows.length<=10?rows.length+' أسطر':rows.length+' سطرًا'}${head?'، وتركتُ سطر العناوين':''}${extra?'، وتركتُ الأعمدة الزائدة بعد الإجابة الخاطئة الثانية':''}${inc.length?'، والناقص مظلل':''}. للتراجع: Ctrl+Z`,4200)});
+$('qList').addEventListener('input',()=>{pasteUndo=null},true);
+$('ovEdit').addEventListener('keydown',e=>{if(!pasteUndo||!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key!=='z'&&e.key!=='Z'&&e.code!=='KeyZ'))return;e.preventDefault();const a=document.activeElement,id=a&&a.id;draft=pasteUndo;pasteUndo=null;renderEd();const f=id&&$(id);if(f)f.focus();toast('رجعت القائمة كما كانت قبل اللصق')});
 let saveWarned=false;
 $('bSaveQ').onclick=()=>{const inc=draft.map((x,i)=>[x,i]).filter(([x])=>(x.q.trim()||x.a.some(v=>v.trim()))&&(!x.q.trim()||x.a.some(v=>!v.trim())));if(inc.length&&!saveWarned){saveWarned=true;inc.forEach(([x])=>x.chk=true);renderEd();edMsg('edMsg',`في القائمة أسطر ناقصة مظللة بالأحمر (${inc.map(([,i])=>i+1).join('، ')}). أكملها، أو اضغط «حفظ والعودة» مرة أخرى لتركها وحفظ الباقي.`);$('edMsg').scrollIntoView({block:'nearest'});return}saveWarned=false;edMsg('edMsg');const clean=draft.map(x=>({q:x.q.trim(),a:x.a.map(s=>s.trim())})).filter(x=>x.q&&x.a.every(Boolean));if(!clean.length){toast('أضف سؤالًا واحدًا كاملًا على الأقل');return}const dropped=draft.length-clean.length;QUESTIONS=clean;store.set(LS_Q,QUESTIONS);$('ovEdit').classList.remove('on');toast(dropped?`حُفظت الأسئلة، وتُرك ${dropped} سؤال ناقص`:'حُفظت الأسئلة');if(editFrom==='ovPause'&&S.phase!=='menu'){startGame()}else{$('ovStart').classList.add('on');S.paused=false}};
 $('bCopyQ').onclick=()=>{const txt=JSON.stringify(draft.map(({q,a})=>({q,a})),null,1);$('impBox').value=txt;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('نُسخت الأسئلة')).catch(()=>{$('impBox').select();toast('حدِّد النص وانسخه')})};
